@@ -50,7 +50,15 @@ final class YuiController: IMKInputController {
     }
     client.setMarkedText(marked, selectionRange: selection, replacementRange: range)
     let position = client.markedRange().location
-    if session.latin {
+    if let draft = session.emoji {
+      if draft.choices.isEmpty {
+        panel.orderOut(nil)
+      } else {
+        panel.show(
+          draft.choices.map(\.label), draft.index, client,
+          session.caret - draft.text.utf16.count, emoji: true)
+      }
+    } else if session.latin {
       panel.show([], nil, client, session.caret, latin: true)
     } else if let p = session.state.active {
       let state = session.state
@@ -145,6 +153,7 @@ final class YuiController: IMKInputController {
   }
 
   private func toggleLatin(_ client: IMKTextInput) {
+    if session.emoji != nil { return }
     if session.latin {
       session.endLatin(space: false)
     } else {
@@ -194,6 +203,47 @@ final class YuiController: IMKInputController {
     return true
   }
 
+  private func emojiKey(_ event: NSEvent, _ client: IMKTextInput) -> Bool {
+    let text = event.characters ?? ""
+    if let draft = session.emoji {
+      switch event.keyCode {
+      case 53: session.cancelEmoji()
+      case 51:
+        if draft.name.isEmpty {
+          session.cancelEmoji()
+        } else {
+          session.editEmoji(String(draft.name.dropLast()), catalog: emojiCatalog)
+        }
+      case 49, 125, 126, 48, 36, 76:
+        guard !draft.choices.isEmpty else {
+          session.abandonEmoji()
+          return false
+        }
+        if [49, 125, 126].contains(event.keyCode) {
+          session.stepEmoji(event.keyCode == 126 ? -1 : 1)
+        } else {
+          session.finishEmoji(pick: true)
+        }
+      default:
+        if text == ":" {
+          session.finishEmoji()
+        } else if EmojiDraft.accepts(text) && draft.name.count < 64 {
+          session.editEmoji(draft.name + text, catalog: emojiCatalog)
+        } else {
+          session.abandonEmoji()
+          return false
+        }
+      }
+    } else {
+      guard text == ":" else { return false }
+      if session.reopening { commit(client) }
+      if raw.isEmpty && !session.mixed { beginReading(client) }
+      session.beginEmoji()
+    }
+    render(client)
+    return true
+  }
+
   override func handle(_ event: NSEvent!, client sender: Any!) -> Bool {
     guard let client = sender as? IMKTextInput, let event else { return false }
     let flags = event.modifierFlags
@@ -220,6 +270,7 @@ final class YuiController: IMKInputController {
       return true
     }
     if modifiers.isEmpty {
+      if emojiKey(event, client) { return true }
       if !session.latin && shift, let key = event.characters, key.utf8.count == 1,
         key.first?.isASCII == true, key.first?.isLetter == true
       {

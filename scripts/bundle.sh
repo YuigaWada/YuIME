@@ -5,7 +5,7 @@ res="$dst/Resources"
 mkdir -p "$dst/MacOS" "$res/ja.lproj" "$res/en.lproj" .build/Yui.iconset
 cp .build/release/Yui "$dst/MacOS/"
 cp Resources/Info.plist "$dst/"
-cp -L .build/data/{model.gguf,costs.bin,roman.tsv,lex.db,README.txt,*-LICENSE} "$res/"
+cp -L .build/data/{model.gguf,costs.bin,roman.tsv,emoji.tsv,lex.db,README.txt,*-LICENSE} "$res/"
 cp /opt/homebrew/opt/zstd/LICENSE "$res/Zstd-LICENSE"
 cp Resources/Credits.txt "$res/"
 for lang in ja en; do

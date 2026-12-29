@@ -25,6 +25,14 @@ make install
 
 ## 操作
 
+### Slack 形式の絵文字
+
+`:smile:` → 😄、`:+1:` と `:thumbsup:` → 👍、`:tada:` → 🎉。日本語入力と一時英字入力のどちらでも使えます。名前を入力すると前方一致した候補を最大5件表示します。閉じる `:` で完全一致した名前を絵文字に置き換えます。未登録の `:名前:`（英数字と `_`、`+`、`-`）はそのまま残ります。
+
+Space または上下キーで候補を移動し、Tab または Enter で選択できます。Esc は絵文字入力だけを取り消します。絵文字を挿入した後の Enter で文章全体を確定します。単独のコロンは日本語入力では「：」、一時英字入力では「:」です。
+
+[Slack の標準絵文字の参照元](https://docs.slack.dev/messaging/formatting-message-text/#emoji)である [iamcal/emoji-data](https://github.com/iamcal/emoji-data) の short_names をビルド時に取り込んでいます。入力時に外部通信は行いません。ワークスペース独自の画像絵文字は対象外です。
+
 ### 日本語の途中で英単語を入力する
 
 Shift＋英字で、その文字から一時的に半角英字を入力できます。小文字で始める場合は Shift を短く単押しするか、Control＋; を押します。Ghostty など Shift 単独のイベントを IME に渡さない入力欄では Control＋; を使います。

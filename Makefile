@@ -4,7 +4,7 @@ all: data
 	bash scripts/bundle.sh
 
 data: .build/data/lex.db
-.build/data/lex.db: scripts/index.py scripts/data.sh
+.build/data/lex.db: scripts/index.py scripts/data.sh scripts/emoji.py
 	bash scripts/data.sh
 	python3 scripts/index.py
 

@@ -20,6 +20,10 @@ final class Candidates: NSPanel {
   private var lastAnchor: NSRect?
   private var revision = 0
   private var latin = false
+  private var emoji = false
+  private let mark = Bundle.main.url(forResource: "Yui", withExtension: "icns").flatMap {
+    NSImage(contentsOf: $0)
+  }
   struct Focus {
     let words: [String]
     let index: Int
@@ -35,9 +39,10 @@ final class Candidates: NSPanel {
 
   func show(
     _ items: [String], _ selected: Int?, _ client: IMKTextInput, _ offset: Int, focus: Focus? = nil,
-    latin: Bool = false
+    latin: Bool = false, emoji: Bool = false
   ) {
     self.latin = latin
+    self.emoji = emoji
     self.focus = focus
     revision += 1
     locate(items, selected, client, offset, attempt: 0)
@@ -170,11 +175,17 @@ final class Candidates: NSPanel {
     let line = NSBox(frame: NSRect(x: 1, y: 21, width: width - 2, height: 1))
     line.boxType = .separator
     v.addSubview(line)
-    label("Yui", 5, 1, 35, .darkGray, .boldSystemFont(ofSize: 13))
+    if let mark {
+      let icon = NSImageView(frame: NSRect(x: 8, y: 2, width: 17, height: 17))
+      icon.image = mark
+      icon.imageScaling = .scaleProportionallyUpOrDown
+      icon.setAccessibilityLabel("Yui")
+      v.addSubview(icon)
+    }
     let hint =
       focus != nil
       ? "Tab で移動　⇧← → で範囲変更" : selected == nil ? "Space で変換" : "control+fn+delete で履歴から削除"
-    label(hint, 43, 0, width - 98, .darkGray, .systemFont(ofSize: 11))
+    label(emoji ? "Tab で補完　Space で選択" : hint, 33, 0, width - 88, .darkGray, .systemFont(ofSize: 11))
     let counter = selected.map { "\($0+1)/\(items.count)" } ?? "\(items.count) 件"
     label(counter, width - 51, 1, 50, .darkGray, .systemFont(ofSize: 12))
     contentView = v

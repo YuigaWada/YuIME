@@ -88,7 +88,57 @@ public final class Session {
     latin = false
   }
 
-  public var displayed: String { leading + currentText + trailing }
+  public private(set) var emoji: EmojiDraft?
+
+  public func beginEmoji() {
+    guard emoji == nil, !reopening else { return }
+    let wasLatin = latin
+    if !latin { beginLatin() }
+    emoji = EmojiDraft(wasLatin: wasLatin)
+  }
+
+  public func editEmoji(_ name: String, catalog: EmojiCatalog) {
+    emoji?.update(name, catalog: catalog, limit: Self.previewLimit)
+  }
+
+  public func stepEmoji(_ delta: Int) { emoji?.step(delta) }
+
+  public func cancelEmoji() {
+    guard let draft = emoji else { return }
+    emoji = nil
+    if !draft.wasLatin { restoreRun() }
+  }
+
+  // Only explicitly picked suggestions may complete a prefix.
+  public func finishEmoji(pick: Bool = false) {
+    guard let draft = emoji else { return }
+    emoji = nil
+    let value =
+      pick && !draft.choices.isEmpty
+      ? draft.choices[draft.index ?? 0].value
+      : draft.exact ?? (draft.name.isEmpty && !draft.wasLatin ? "：：" : ":" + draft.name + ":")
+    insert(value)
+    if !draft.wasLatin { endLatin(space: false) }
+  }
+
+  // A colon used as punctuation must still behave like the ordinary key.
+  public func abandonEmoji() {
+    guard let draft = emoji else { return }
+    emoji = nil
+    if !draft.wasLatin && runs.last?.japanese.converting == false {
+      restoreRun()
+      insert(":" + draft.name)
+    } else {
+      insert(draft.wasLatin ? ":" + draft.name : roman.parse(":" + draft.name, final: true))
+      if !draft.wasLatin { endLatin(space: false) }
+    }
+  }
+
+  public var displayed: String {
+    guard let emoji, let run = runs.last else { return leading + currentText + trailing }
+    let suffix = run.literal.raw.count - run.literal.cursor
+    return String(leading.dropLast(suffix)) + emoji.text + String(leading.suffix(suffix)) + trailing
+  }
   private var currentText: String {
     if hasFollowing { return reading + roman.parse(following.raw, final: false) }
     let text = state.converting ? state.surface : roman.parse(state.raw, final: false)
@@ -97,7 +147,8 @@ public final class Session {
   public var caret: Int {
     if hasFollowing { return displayed.utf16.count }
     if latin, let run = runs.last {
-      return leading.utf16.count - run.literal.raw.count + run.literal.cursor
+      return leading.utf16.count - run.literal.raw.dropFirst(run.literal.cursor).utf16.count
+        + (emoji?.text.utf16.count ?? 0)
     }
     return leading.utf16.count
       + roman.parse(String(state.raw.prefix(state.cursor)), final: false).utf16.count
@@ -182,6 +233,7 @@ public final class Session {
     apply(job)
   }
   public func commit() -> String {
+    abandonEmoji()
     finishRequested()
     let value = leading + (state.converting ? state.surface : reading) + trailing
     for run in runs { learn(run.japanese, run.context) }
@@ -205,6 +257,7 @@ public final class Session {
     }
   }
   private func resume() {
+    emoji = nil
     latin = false
     runs.removeAll()
     invalidate()

@@ -388,3 +388,84 @@ extension InteractionTests {
     XCTAssertFalse(t.changed(key: 56, down: false, time: 4))
   }
 }
+
+extension InteractionTests {
+  func testSlackEmojiAliasesAndSequences() throws {
+    let catalog = try EmojiCatalog(file: data.appendingPathComponent("emoji.tsv"))
+    for (name, value) in [
+      ("smile", "😄"), ("thumbsup", "👍"), ("+1", "👍"), ("-1", "👎"), ("heart", "❤️"),
+      ("flag-jp", "🇯🇵"), ("jp", "🇯🇵"), ("female-technologist", "👩‍💻"),
+      ("100", "💯"), ("white_check_mark", "✅"), ("TADA", "🎉"), ("thinking_face", "🤔"),
+    ] {
+      let s = try session()
+      s.beginEmoji()
+      s.editEmoji(name, catalog: catalog)
+      XCTAssertEqual(s.emoji?.choices.first?.value, value, name)
+      s.finishEmoji()
+      XCTAssertEqual(s.displayed, value)
+      XCTAssertEqual(s.caret, value.utf16.count)
+      XCTAssertFalse(s.latin)
+      XCTAssertEqual(s.commit(), value)
+    }
+  }
+
+  func testEmojiCompletionCancellationAndJapanese() throws {
+    let catalog = try EmojiCatalog(file: data.appendingPathComponent("emoji.tsv"))
+    let s = try session()
+    s.insert("hashi")
+    s.convert("")
+    s.convert("")
+    s.beginEmoji()
+    s.editEmoji("smi", catalog: catalog)
+    XCTAssertEqual(s.displayed, "箸:smi")
+    XCTAssertEqual(s.emoji?.choices.count, 5)
+    s.cancelEmoji()
+    XCTAssertEqual(s.state.active?.index, 1)
+    s.beginEmoji()
+    s.editEmoji("smi", catalog: catalog)
+    s.stepEmoji(1)
+    s.stepEmoji(1)
+    let selected = try XCTUnwrap(s.emoji?.choices[1].value)
+    s.finishEmoji(pick: true)
+    s.insert("desu")
+    XCTAssertEqual(s.commit(), "箸" + selected + "です")
+    XCTAssertNil(s.emoji)
+  }
+
+  func testEmojiPunctuationUnknownAndABC() throws {
+    let catalog = try EmojiCatalog(file: data.appendingPathComponent("emoji.tsv"))
+    let s = try session()
+    s.insert("rei")
+    s.beginEmoji()
+    XCTAssertEqual(s.commit(), "れい：")
+    s.beginEmoji()
+    s.editEmoji("not_a_real_emoji", catalog: catalog)
+    s.finishEmoji()
+    XCTAssertEqual(s.commit(), ":not_a_real_emoji:")
+    s.beginLatin()
+    s.insert("GitHub")
+    s.beginEmoji()
+    s.editEmoji("rocket", catalog: catalog)
+    s.finishEmoji()
+    XCTAssertTrue(s.latin)
+    XCTAssertEqual(s.caret, 8)
+    s.erase(forward: false)
+    XCTAssertEqual(s.commit(), "GitHub")
+  }
+
+  func testAdjacentEmojiAndBackspace() throws {
+    let catalog = try EmojiCatalog(file: data.appendingPathComponent("emoji.tsv"))
+    let s = try session()
+    s.insert("ii")
+    for name in ["+1", "heart"] {
+      s.beginEmoji()
+      s.editEmoji(name, catalog: catalog)
+      s.finishEmoji()
+    }
+    XCTAssertEqual(s.displayed, "いい👍❤️")
+    s.erase(forward: false)
+    XCTAssertEqual(s.displayed, "いい👍")
+    s.erase(forward: false)
+    XCTAssertEqual(s.displayed, "いい")
+  }
+}

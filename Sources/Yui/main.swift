@@ -1,10 +1,12 @@
 import AppKit
 import Application
+import Domain
 import Infrastructure
 import InputMethodKit
 
 let app = NSApplication.shared
 let resources = Bundle.main.resourceURL!
+let emojiCatalog = try EmojiCatalog(file: resources.appendingPathComponent("emoji.tsv"))
 let roman = try Roman(resources.appendingPathComponent("roman.tsv"))
 if CommandLine.arguments.count == 3,
   ["--preview", "--preview-typing", "--preview-segment"].contains(CommandLine.arguments[1])
