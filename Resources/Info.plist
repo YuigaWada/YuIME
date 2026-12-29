@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleIdentifier</key><string>dev.yuiga.inputmethod.YuiMac</string>
+<key>CFBundleExecutable</key><string>Yui</string>
+<key>CFBundleName</key><string>Yui</string>
+<key>CFBundleDisplayName</key><string>Yui</string>
+<key>CFBundleIconFile</key><string>Yui.icns</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleDevelopmentRegion</key><string>ja</string>
+<key>CFBundleVersion</key><string>3</string>
+<key>CFBundleShortVersionString</key><string>0.1.0</string>
+<key>LSMinimumSystemVersion</key><string>15.0</string>
+<key>LSUIElement</key><true/>
+<key>LSBackgroundOnly</key><true/>
+<key>NSPrincipalClass</key><string>NSApplication</string>
+<key>InputMethodConnectionName</key><string>dev.yuiga.inputmethod.YuiMac_Connection</string>
+<key>InputMethodServerControllerClass</key><string>YuiController</string>
+<key>TISIntendedLanguage</key><string>ja</string>
+<key>TISIconIsTemplate</key><false/>
+<key>tsInputMethodIconFileKey</key><string>menu.tiff</string>
+<key>tsInputMethodCharacterRepertoireKey</key><array><string>Latn</string><string>Hira</string><string>Kana</string><string>Hani</string></array>
+<key>ComponentInputModeDict</key><dict>
+<key>tsInputModeListKey</key><dict>
+<key>dev.yuiga.inputmethod.YuiMac.Japanese</key><dict>
+<key>TISInputSourceID</key><string>dev.yuiga.inputmethod.YuiMac.Japanese</string>
+<key>TISIntendedLanguage</key><string>ja</string>
+<key>TISIconIsTemplate</key><false/>
+<key>tsInputModeDefaultStateKey</key><true/>
+<key>tsInputModeIsVisibleKey</key><true/>
+<key>tsInputModePrimaryInScriptKey</key><true/>
+<key>tsInputModeScriptKey</key><string>smJapanese</string>
+<key>tsInputModeMenuIconFileKey</key><string>menu.tiff</string>
+<key>tsInputModePaletteIconFileKey</key><string>menu.tiff</string>
+</dict></dict>
+<key>tsVisibleInputModeOrderedArrayKey</key><array><string>dev.yuiga.inputmethod.YuiMac.Japanese</string></array>
+</dict></dict></plist>

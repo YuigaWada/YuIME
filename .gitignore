@@ -1,0 +1,22 @@
+.build/
+.swiftpm/
+.DS_Store
+
+# Local IDE state and build products
+DerivedData/
+*.xcuserstate
+xcuserdata/
+__pycache__/
+*.app/
+*.dSYM/
+*.log
+
+# Downloaded models, generated dictionaries, and personal history
+*.gguf
+*.db
+*.db-*
+*.zst
+.env
+.env.*
+*.pem
+*.p12

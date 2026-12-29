@@ -1,0 +1,15 @@
+{
+  "originHash" : "583da11a1b91ecde51ab28950a01e373521c02d3a22c8112a16f50b2e82a4031",
+  "pins" : [
+    {
+      "identity" : "zenzinfer",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/nuskey8/ZenzInfer.git",
+      "state" : {
+        "revision" : "0eb01cc0cc34dc33514fd3c0225e7ffdec2c2fbf",
+        "version" : "0.1.0"
+      }
+    }
+  ],
+  "version" : 3
+}

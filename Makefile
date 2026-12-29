@@ -1,0 +1,19 @@
+.PHONY: all test install data
+all: data
+	swift build -c release
+	bash scripts/bundle.sh
+
+data: .build/data/lex.db
+.build/data/lex.db: scripts/index.py scripts/data.sh
+	bash scripts/data.sh
+	python3 scripts/index.py
+
+test: data
+	swift test -c release
+
+install: all
+	mkdir -p "$(HOME)/Library/Input Methods"
+	ditto .build/Yui.app "$(HOME)/Library/Input Methods/YuiMac.app"
+	/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$(HOME)/Library/Input Methods/YuiMac.app"
+	codesign --verify --strict "$(HOME)/Library/Input Methods/YuiMac.app"
+	swift scripts/register.swift --install

@@ -1,0 +1,8 @@
+zenz-v3.5-xsmall GGUF Q8_0 by Miwa-Keita (unmodified)
+https://huggingface.co/Miwa-Keita/zenz-v3.5-xsmall-gguf
+CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/
+Mozc dictionary (indexed for SQLite), connection data and romaji table
+https://github.com/google/mozc (see Mozc-LICENSE and README.txt)
+ZenzInfer v0.1.0 https://github.com/nuskey8/ZenzInfer (see ZenzInfer-LICENSE)
+Zstandard https://github.com/facebook/zstd (see Zstd-LICENSE)
+Icon https://yuiga.dev/images/icon.webp
