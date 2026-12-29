@@ -26,10 +26,25 @@ final class Tests: XCTestCase {
       XCTAssertTrue(engine.convert(input).words.first?.contains(where: { $0.isASCII }) == true)
     }
   }
+  func testDoubleNConsumesBothKeysBeforeVowels() throws {
+    let roman = try Roman(data.appendingPathComponent("roman.tsv"))
+    for (raw, expected) in [
+      ("han", "はn"), ("hann", "はん"), ("hanne", "はんえ"), ("hannei", "はんえい"),
+      ("hannnei", "はんねい"), ("konnichiha", "こんいちは"), ("konnnichiha", "こんにちは"),
+      ("sinnya", "しんや"), ("han'ei", "はんえい"),
+      ("kanna", "かんあ"), ("kannna", "かんな"), ("genninn", "げんいん"),
+    ] {
+      XCTAssertEqual(roman.parse(raw), expected, raw)
+    }
+    XCTAssertEqual(roman.parse("han", final: true), "はん")
+    let result = try Engine(data).convert(roman.parse("hannei", final: true))
+    XCTAssertTrue(result.words.prefix(5).contains("反映"))
+  }
+
   func testRoman() throws {
     let r = try Roman(data.appendingPathComponent("roman.tsv"))
     for (k, v) in [
-      "kanji": "かんじ", "nn": "ん", "n": "n", "ny": "ny", "gakkou": "がっこう", "konnichiha": "こんにちは",
+      "kanji": "かんじ", "nn": "ん", "n": "n", "ny": "ny", "gakkou": "がっこう", "konnnichiha": "こんにちは",
       "int a": "いんt あ", "maccha": "まっちゃ",
     ] {
       XCTAssertEqual(r.parse(k), v, k)

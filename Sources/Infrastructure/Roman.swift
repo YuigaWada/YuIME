@@ -37,11 +37,8 @@ public struct Roman: Transliterator {
   private func scan(_ raw: String, final: Bool, emit: (String, Int) -> Void) {
     var rest = raw[...]
     while let ch = rest.first {
-      if rest.hasPrefix("nn"), let next = rest.dropFirst(2).first, "aiueoy".contains(next) {
-        emit("ん", 1)
-        rest = rest.dropFirst()
-        continue
-      }
+      // Let the table consume both keys of "nn" even before vowels and y.
+      // Only a single trailing "n" remains pending until conversion.
       let start = rest.startIndex
       var n = rest.prefix(width).count
       while n > 0 {

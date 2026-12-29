@@ -22,7 +22,7 @@ final class TimingTests: XCTestCase {
     session.convert("")
     session.reset()
     let phrases = [
-      "nihongo", "kyouhaiitenkidesu", "konnichiha", "kanji", "atarashiipurojekuto",
+      "nihongo", "kyouhaiitenkidesu", "konnnichiha", "kanji", "atarashiipurojekuto",
       "toukyoudaigaku", "hashi", "kakuninshite", "denshaninoru", "inta-feisu",
       "ashitanoasahayaku", "yoroshikuonegaishimasu",
     ]
