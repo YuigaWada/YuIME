@@ -58,9 +58,11 @@ Space または上下キーで候補を移動し、Tab または Enter で選択
 
 Shift＋英字で、その文字から一時的に半角英字を入力できます。小文字で始める場合は Shift を短く単押しするか、Control＋; を押します。Ghostty など Shift 単独のイベントを IME に渡さない入力欄では Control＋; を使います。
 
+![「このgit」と入力したときの ABC 表示と、Space・Tab の操作案内](Resources/preview-latin.png)
+
 候補欄に ABC が出ている間は英数字と記号をそのまま入力できます。Space は半角空白を1つ入れて日本語に戻り、Tab は空白を入れずに戻ります。Enter は全体を確定し、Esc は入力中の英字を取り消して直前の状態に戻します。左・右キーで英字内を移動できます。
 
-例えば「この」に続けて Shift＋S、wift、Space、de と打つと「このSwift で」になります。英字は変換やタイポ補正の対象から外れます。混在した文章を確定した後は Control＋Shift＋R で開き直せません。
+例えば「この」に続けて Shift を単押しし、`git` → Tab → `de` と打つと「このgitで」になります。英字は変換やタイポ補正の対象から外れます。混在した文章を確定した後は Control＋Shift＋R で開き直せません。
 
 ### 日本語入力
 
@@ -101,6 +103,6 @@ Shift＋英字で、その文字から一時的に半角英字を入力できま
 
 `YUI_BENCH=1 swift test -c release --filter TimingTests` で12文の打鍵処理と Space から候補取得までの時間を計測できます。画面描画や IMKit の通信は含みません。
 
-`make test` は実モデル・辞書を使った変換、ローマ字、文節編集、履歴、セッションを検証します。`make previews` で README の画像5枚を再生成できます。
+`make test` は実モデル・辞書を使った変換、ローマ字、文節編集、履歴、セッションを検証します。`make previews` で README の画像6枚を再生成できます。
 
 出典とライセンスは [Credits.txt](Resources/Credits.txt) およびアプリ内 Contents/Resources に収録しています。

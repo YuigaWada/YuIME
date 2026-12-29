@@ -9,9 +9,12 @@ let resources = Bundle.main.resourceURL!
 let emojiCatalog = try EmojiCatalog(file: resources.appendingPathComponent("emoji.tsv"))
 let roman = try Roman(resources.appendingPathComponent("roman.tsv"))
 if CommandLine.arguments.count == 3,
-  ["--preview", "--preview-typing", "--preview-segment", "--preview-emoji", "--preview-typo"]
-    .contains(
-      CommandLine.arguments[1])
+  [
+    "--preview", "--preview-typing", "--preview-segment", "--preview-emoji", "--preview-typo",
+    "--preview-latin",
+  ]
+  .contains(
+    CommandLine.arguments[1])
 {
   let panel = Candidates()
   let input: String
@@ -21,6 +24,9 @@ if CommandLine.arguments.count == 3,
     panel.layoutRows(
       ["はいい天気", "は良い天気", "はイイ天気", "は好い天気", "は良い転機"], 0, .zero,
       focus: .init(words: ["今日", "はいい天気"], index: 1))
+  case "--preview-latin":
+    input = roman.parse("kono") + "git"
+    panel.layoutRows([], nil, .zero, latin: true)
   case "--preview-typo":
     input = roman.parse("tyttoshitataipo")
     let result = try Engine(resources).convert(input)

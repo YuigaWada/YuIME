@@ -13,7 +13,7 @@ test: data
 
 .PHONY: previews
 previews: all
-	@for name in preview-typing preview preview-segment preview-emoji preview-typo; do \
+	@for name in preview-typing preview preview-segment preview-emoji preview-typo preview-latin; do \
 		.build/Yui.app/Contents/MacOS/Yui --$$name Resources/$$name.png || exit 1; \
 	done
 
