@@ -11,6 +11,12 @@ data: .build/data/lex.db
 test: data
 	swift test -c release
 
+.PHONY: previews
+previews: all
+	@for name in preview-typing preview preview-segment preview-emoji; do \
+		.build/Yui.app/Contents/MacOS/Yui --$$name Resources/$$name.png || exit 1; \
+	done
+
 install: all
 	mkdir -p "$(HOME)/Library/Input Methods"
 	ditto .build/Yui.app "$(HOME)/Library/Input Methods/YuiMac.app"

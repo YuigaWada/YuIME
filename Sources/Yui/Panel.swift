@@ -76,11 +76,13 @@ final class Candidates: NSPanel {
       }
     }
     guard let anchor = lastAnchor else { return }
-    layoutRows(items, selected, anchor, focus: focus)
+    layoutRows(items, selected, anchor, focus: focus, emoji: emoji)
     orderFrontRegardless()
   }
 
-  func layoutRows(_ items: [String], _ selected: Int?, _ rect: NSRect, focus: Focus? = nil) {
+  func layoutRows(
+    _ items: [String], _ selected: Int?, _ rect: NSRect, focus: Focus? = nil, emoji: Bool = false
+  ) {
     let screen = NSScreen.screens.first { $0.frame.contains(rect.origin) } ?? NSScreen.main
     guard let area = screen?.visibleFrame else { return }
     let page = (selected ?? 0) / 9 * 9
