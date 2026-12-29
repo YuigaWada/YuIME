@@ -20,6 +20,8 @@ Apple Silicon / macOS 15 向けの日本語入力メソッド。Swift と InputM
 
 `tyo` の `o` を打ち忘れても、そのまま続きを入力できます。本文には打った文字が残り、補正した読みが変換候補に反映されます。
 
+![「tyっとしたたいぽ」と入力したまま、第1候補に「ちょっとしたタイポ」が表示される様子](Resources/preview-typo.png)
+
 | 入力中の表示 | 変換候補の例 |
 | --- | --- |
 | `tyっとしたたいぽ` | ちょっとしたタイポ |
@@ -99,6 +101,6 @@ Shift＋英字で、その文字から一時的に半角英字を入力できま
 
 `YUI_BENCH=1 swift test -c release --filter TimingTests` で12文の打鍵処理と Space から候補取得までの時間を計測できます。画面描画や IMKit の通信は含みません。
 
-`make test` は実モデル・辞書を使った変換、ローマ字、文節編集、履歴、セッションを検証します。`make previews` で README 冒頭の4枚を再生成できます。
+`make test` は実モデル・辞書を使った変換、ローマ字、文節編集、履歴、セッションを検証します。`make previews` で README の画像5枚を再生成できます。
 
 出典とライセンスは [Credits.txt](Resources/Credits.txt) およびアプリ内 Contents/Resources に収録しています。
