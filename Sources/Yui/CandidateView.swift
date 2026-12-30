@@ -115,9 +115,13 @@ final class CandidateView: NSView {
     if let focus { desired = max(desired, Self.width(focus.words.joined(), wordFont) + 54) }
     layout = PanelLayout(
       theme: prefs.theme, compact: prefs.compact, numbered: numbered,
-      segmented: focus != nil, rowCount: rows.count, desiredWidth: desired, screenWidth: screenWidth
+      segmented: focus != nil, rowCount: rows.count, desiredWidth: desired,
+      screenWidth: screenWidth, scale: prefs.scale
     )
     super.init(frame: CGRect(origin: .zero, size: layout.size))
+    // Draw text and shapes in logical units at the window's backing resolution.
+    bounds.size = CGSize(
+      width: layout.size.width / layout.scale, height: layout.size.height / layout.scale)
   }
   required init?(coder: NSCoder) { fatalError() }
 

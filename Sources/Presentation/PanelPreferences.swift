@@ -4,12 +4,15 @@ public struct PanelPreferences: Codable, Equatable {
   public enum Appearance: String, Codable { case system, light, dark }
   public var theme: PanelTheme = .neobrutalism
   public var compact = true
+  public var scale: CGFloat = 0.8
   public var numbers = true
   public var hints = false
   public var appearance: Appearance = .system
   public init() {}
 
-  private enum CodingKeys: String, CodingKey { case theme, compact, numbers, hints, appearance }
+  private enum CodingKeys: String, CodingKey {
+    case theme, scale, compact, numbers, hints, appearance
+  }
   public init(from decoder: Decoder) throws {
     let c = try decoder.container(keyedBy: CodingKeys.self)
     if let value = try c.decodeIfPresent(String.self, forKey: .theme) {
@@ -22,6 +25,11 @@ public struct PanelPreferences: Codable, Equatable {
           forKey: .theme, in: c, debugDescription: "Unknown panel theme")
       }
       self.theme = theme
+    }
+    scale = try c.decodeIfPresent(CGFloat.self, forKey: .scale) ?? scale
+    guard (0.5...2).contains(scale) else {
+      throw DecodingError.dataCorruptedError(
+        forKey: .scale, in: c, debugDescription: "Expected scale between 0.5 and 2")
     }
     compact = try c.decodeIfPresent(Bool.self, forKey: .compact) ?? compact
     numbers = try c.decodeIfPresent(Bool.self, forKey: .numbers) ?? numbers

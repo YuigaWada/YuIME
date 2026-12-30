@@ -56,6 +56,7 @@ Yui が初回起動時に `~/.config/yui/config.json` を作成します。macOS
 {
   "theme": "Neobrutalism",
   "compact": true,
+  "scale": 0.8,
   "numbers": true,
   "appearance": "system",
   "hints": false
@@ -63,7 +64,8 @@ Yui が初回起動時に `~/.config/yui/config.json` を作成します。macOS
 ```
 
 - `theme` に `Neobrutalism`、`Standard`、`Classic` のいずれかを指定します。
-- `compact` は行の高さを切り替えます。初期値は30ポイント、`false` で37ポイントです。Classic はそれぞれ20ポイントと27ポイントです。
+- `scale` は候補欄全体の倍率です。初期値は `0.8`（80%）で、`1.0` で元の大きさに戻せます。指定範囲は `0.5`〜`2.0` です。本文の文字サイズは変わりません。
+- `compact` は拡大縮小前の行の高さを切り替えます。`true` で30ポイント、`false` で37ポイントです。Classic はそれぞれ20ポイントと27ポイントです。
 - `numbers` は日本語の入力中と変換中に番号を表示します。数字キーで候補を選択できるのは変換中です。
 - `appearance` は `system`（macOS に合わせる）、`light`、`dark` から選べます。Classic は従来どおり白背景です。
 - `hints` を `true` にすると、新しい2テーマでは「橋」「箸」「端」など一部の同音語の説明や、かなの種類を表示します。

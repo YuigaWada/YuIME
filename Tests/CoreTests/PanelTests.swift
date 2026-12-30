@@ -43,6 +43,25 @@ final class PanelTests: XCTestCase {
     XCTAssertEqual(config.current.theme, .neobrutalism)
   }
 
+  func testScaledNineRowsAndCaretAlignment() throws {
+    let prefs = try JSONDecoder().decode(PanelPreferences.self, from: Data("{}".utf8))
+    XCTAssertEqual(prefs.scale, 0.8)
+    let layout = PanelLayout(
+      theme: prefs.theme, compact: prefs.compact, numbered: true, segmented: false,
+      rowCount: 9, desiredWidth: 284, screenWidth: 1440, scale: prefs.scale)
+    XCTAssertEqual(layout.rowHeight * layout.scale, 24)
+    XCTAssertEqual(layout.size, CGSize(width: 232, height: 262))
+    let frame = layout.frame(
+      anchor: CGRect(x: 400, y: 500, width: 0, height: 18),
+      area: CGRect(x: 0, y: 0, width: 1440, height: 900))
+    XCTAssertEqual(frame.minX + layout.textOffset * layout.scale, 400, accuracy: 0.5)
+    XCTAssertEqual(frame.maxY, 492)
+    XCTAssertEqual(
+      try JSONDecoder().decode(PanelPreferences.self, from: Data(#"{"scale":1}"#.utf8)).scale, 1)
+    XCTAssertThrowsError(
+      try JSONDecoder().decode(PanelPreferences.self, from: Data(#"{"scale":0}"#.utf8)))
+  }
+
   func testGeometry() {
     let area = CGRect(x: -1280, y: 20, width: 1280, height: 900)
     for theme in [PanelTheme.neobrutalism, .standard] {

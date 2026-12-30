@@ -19,15 +19,18 @@ extension Candidates {
       return ceil(field.fittingSize.width) + 2
     }
     let desired = focus.map { measure($0.words.joined(separator: " ｜ ")) + 104 } ?? 0
-    let width = latin ? 215 : min(area.width, min(560, max(292, longest + 116, desired)))
+    let width =
+      latin ? 215 : min(area.width / prefs.scale, min(560, max(292, longest + 116, desired)))
     let header: CGFloat = focus == nil ? 0 : 34
     let lineHeight: CGFloat = prefs.compact ? 20 : 27
     let h = latin ? 28 : CGFloat(rows.count) * lineHeight + 22 + header
-    let x = max(area.minX, min(rect.minX, area.maxX - width))
-    let proposed = rect.minY - h >= area.minY ? rect.minY - h : rect.maxY
-    let y = max(area.minY, min(area.maxY - h, proposed))
-    setFrame(NSRect(x: x, y: y, width: width, height: h), display: false)
-    let v = NSView(frame: NSRect(x: 0, y: 0, width: width, height: h))
+    let size = NSSize(width: ceil(width * prefs.scale), height: ceil(h * prefs.scale))
+    let x = max(area.minX, min(rect.minX, area.maxX - size.width))
+    let proposed = rect.minY - size.height >= area.minY ? rect.minY - size.height : rect.maxY
+    let y = max(area.minY, min(area.maxY - size.height, proposed))
+    setFrame(NSRect(origin: NSPoint(x: x, y: y), size: size), display: false)
+    let v = NSView(frame: NSRect(origin: .zero, size: size))
+    v.bounds.size = NSSize(width: width, height: h)
     v.wantsLayer = true
     v.layer?.backgroundColor = NSColor.white.cgColor
     v.layer?.borderWidth = 1
