@@ -251,12 +251,16 @@ final class CandidateView: NSView {
     let footColor = neo ? p.edge : p.muted
     let footFont =
       neo ? NSFont.monospacedSystemFont(ofSize: 11, weight: .bold) : NSFont.systemFont(ofSize: 11)
+    let iconSide: CGFloat = 22.5
+    let icon = CGRect(x: 11, y: mid - iconSide / 2, width: iconSide, height: iconSide)
+    let readingX = icon.maxX + 6
     Self.mark?.draw(
-      in: CGRect(x: 14, y: mid - 8.5, width: 17, height: 17), from: .zero, operation: .sourceOver,
+      in: icon, from: .zero, operation: .sourceOver,
       fraction: 1, respectFlipped: true, hints: nil)
     let rw = Self.width(right, footFont) + 3
     text(
-      reading, footFont, footColor, x: 38, y: mid, width: w - 64 - rw, truncate: .byTruncatingMiddle
+      reading, footFont, footColor, x: readingX, y: mid, width: w - readingX - 26 - rw,
+      truncate: .byTruncatingMiddle
     )
     text(right, footFont, footColor, x: w - 15 - rw, y: mid, width: rw, align: .right)
     NSGraphicsContext.restoreGraphicsState()
