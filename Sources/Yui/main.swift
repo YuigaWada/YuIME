@@ -3,6 +3,7 @@ import Application
 import Domain
 import Infrastructure
 import InputMethodKit
+import Presentation
 
 let app = NSApplication.shared
 let resources = Bundle.main.resourceURL!
@@ -17,28 +18,39 @@ if CommandLine.arguments.count == 3,
     CommandLine.arguments[1])
 {
   let panel = Candidates()
+  var prefs = PanelPreferences()
+  let env = ProcessInfo.processInfo.environment
+  if let theme = env["YUI_PREVIEW_THEME"].flatMap(PanelTheme.init(rawValue:)) {
+    prefs.theme = theme
+  }
+  prefs.appearance = env["YUI_PREVIEW_DARK"] == "1" ? .dark : .light
+  prefs.compact = env["YUI_PREVIEW_FULL"] != "1"
+  prefs.hints = env["YUI_PREVIEW_HINTS"] == "1"
   let input: String
   switch CommandLine.arguments[1] {
   case "--preview-segment":
     input = "今日はいい天気"
     panel.layoutRows(
       ["はいい天気", "は良い天気", "はイイ天気", "は好い天気", "は良い転機"], 0, .zero,
-      focus: .init(words: ["今日", "はいい天気"], index: 1))
+      focus: .init(words: ["今日", "はいい天気"], index: 1), reading: "はいいてんき", prefs: prefs)
   case "--preview-latin":
     input = roman.parse("kono") + "git"
-    panel.layoutRows([], nil, .zero, latin: true)
+    panel.layoutRows([], nil, .zero, reading: "", literal: "git", prefs: prefs)
   case "--preview-typo":
     input = roman.parse("tyttoshitataipo")
     let result = try Engine(resources).convert(input)
-    panel.layoutRows(Array(result.words.prefix(Session.previewLimit)), nil, .zero)
+    panel.layoutRows(
+      Array(result.words.prefix(Session.previewLimit)), nil, .zero, reading: input, prefs: prefs)
   case "--preview-emoji":
     input = ":smi"
-    let rows = emojiCatalog.matches("smi", limit: Session.previewLimit).map(\.label)
-    panel.layoutRows(rows, nil, .zero, emoji: true)
+    let rows = emojiCatalog.matches("smi", limit: Session.previewLimit)
+    panel.layoutRows(
+      rows.map(\.value), nil, .zero, reading: input, emojiNames: rows.map(\.name), prefs: prefs)
   default:
     let typing = CommandLine.arguments[1] == "--preview-typing"
     input = typing ? "はし" : "橋"
-    panel.layoutRows(["箸", "橋", "端", "はし", "ハシ"], typing ? nil : 1, .zero)
+    panel.layoutRows(
+      ["箸", "橋", "端", "はし", "ハシ"], typing ? nil : 1, .zero, reading: "はし", prefs: prefs)
   }
 
   // Include a sample marked string above the real candidate panel.
@@ -69,6 +81,7 @@ if CommandLine.arguments.count == 3,
     to: URL(fileURLWithPath: CommandLine.arguments[2]))
   exit(0)
 }
+_ = PanelConfig.shared
 let history = History(
   FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
     .appendingPathComponent("Yui/history.zst"))

@@ -46,6 +46,7 @@ public final class Session {
   public var reading: String { roman.parse(state.raw, final: true) }
   private var runs = [LatinRun]()
   public private(set) var latin = false
+  public var literalText: String { latin ? (runs.last?.literal.raw ?? "") : "" }
   public var mixed: Bool { !runs.isEmpty }
   public var leading: String {
     runs.map { $0.left + $0.literal.raw }.joined()

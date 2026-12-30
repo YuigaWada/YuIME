@@ -11,7 +11,7 @@ Apple Silicon / macOS 15 向けの日本語入力メソッド。Swift と InputM
 | ![「はし」と入力し、箸・橋・端などの候補が表示された状態](Resources/preview-typing.png) | ![Space で2番目の「橋」を選択した状態](Resources/preview.png) |
 | 読みを変えずに候補を最大5件表示します。 | Space を押すたびに次の候補に進みます。1ページ最大9件です。 |
 | **文節ごとの変換** | **絵文字** |
-| ![「今日」と「はいい天気」に分割し、後半を青く強調した状態](Resources/preview-segment.png) | ![「:smi」から始まる Slack 形式の絵文字候補](Resources/preview-emoji.png) |
+| ![「今日」と「はいい天気」に分割し、後半を黄色で強調した状態](Resources/preview-segment.png) | ![「:smi」から始まる Slack 形式の絵文字候補](Resources/preview-emoji.png) |
 | Tab で編集する文節を切り替え、Shift＋← / → で区切りを調整します。 | `:smi` で候補を表示。Tab で補完するか、`:smile:` と打ち切ると 😄 になります。 |
 
 画像は Yui の候補ウィンドウに入力例を添えたものです。候補の順序は直前の文脈や学習履歴によって変わります。
@@ -43,6 +43,30 @@ make install
 `make` は .build/Yui.app を生成してアドホック署名します。`make install` は ~/Library/Input Methods/YuiMac.app にコピーして Launch Services と Text Input Sources に登録し、入力メソッドとひらがなモードが両方有効か確認します。未追加の場合はシステム設定 → キーボード → テキスト入力 → 編集 → ＋ → 日本語 から Hiragana (Yui) を追加します。表示されない場合はログアウトして再ログインしてください。更新時は他の入力ソースに切り替えてからインストールし、再ログインしてください。
 
 削除するには入力ソースから Yui を外し、上記のアプリを削除します。学習履歴を消す場合は Yui の終了後に ~/Library/Application Support/Yui/history.zst も削除してください。
+
+## 候補ウィンドウのデザイン
+
+| Neobrutalism（初期設定） | Standard | Classic |
+| --- | --- | --- |
+| ![黒枠と黄色の選択行](Resources/preview.png) | ![角丸と青い選択バー](Resources/theme-standard.png) | ![従来の白い候補欄](Resources/theme-classic.png) |
+
+Yui が初回起動時に `~/.config/yui/config.json` を作成します。macOS の入力メニューから「Yui の設定を開く…」を選ぶか、エディタで直接編集してください。保存すると再起動せずに反映されます。JSON が不正な場合は直前の有効な設定で動作します。
+
+```json
+{
+  "theme": "Neobrutalism",
+  "compact": true,
+  "numbers": true,
+  "appearance": "system",
+  "hints": false
+}
+```
+
+- `theme` に `Neobrutalism`、`Standard`、`Classic` のいずれかを指定します。
+- `compact` は行の高さを切り替えます。初期値は30ポイント、`false` で37ポイントです。Classic はそれぞれ20ポイントと27ポイントです。
+- `numbers` は日本語の入力中と変換中に番号を表示します。数字キーで候補を選択できるのは変換中です。
+- `appearance` は `system`（macOS に合わせる）、`light`、`dark` から選べます。Classic は従来どおり白背景です。
+- `hints` を `true` にすると、新しい2テーマでは「橋」「箸」「端」など一部の同音語の説明や、かなの種類を表示します。
 
 ## 操作
 
@@ -83,7 +107,7 @@ Shift＋英字で、その文字から一時的に半角英字を入力できま
 | F6〜F10 | ひらがな、全角カナ、半角カナ、全角英数、半角英数 |
 | Control+Fn+Delete | 選択候補を学習履歴から削除。辞書にある語は次回も表示され得る |
 
-文節が複数あるときは候補欄の上に変換中の文を表示します。青地の部分が編集中の文節です。長い文は前後を省略します。
+文節が複数あるときは候補欄の上に変換中の文を表示します。強調された部分が編集中の文節です。長い文は前後を省略します。
 
 直前の変換を開き直すと、末尾の文節から選択できます。続けて入力していた未確定の文字は、選び直した後も残ります。同じ入力欄で、確定した文字列がカーソルまたは未確定部分の直前に残っている場合に限ります。アプリが文字列の取得や範囲指定による置換に対応している必要があります。
 
@@ -103,6 +127,6 @@ Shift＋英字で、その文字から一時的に半角英字を入力できま
 
 `YUI_BENCH=1 swift test -c release --filter TimingTests` で12文の打鍵処理と Space から候補取得までの時間を計測できます。画面描画や IMKit の通信は含みません。
 
-`make test` は実モデル・辞書を使った変換、ローマ字、文節編集、履歴、セッションを検証します。`make previews` で README の画像6枚を再生成できます。
+`make test` は実モデル・辞書を使った変換、ローマ字、文節編集、履歴、セッションを検証します。`make previews` で README のプレビュー画像8枚を再生成できます。
 
 出典とライセンスは [Credits.txt](Resources/Credits.txt) およびアプリ内 Contents/Resources に収録しています。

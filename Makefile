@@ -16,6 +16,8 @@ previews: all
 	@for name in preview-typing preview preview-segment preview-emoji preview-typo preview-latin; do \
 		.build/Yui.app/Contents/MacOS/Yui --$$name Resources/$$name.png || exit 1; \
 	done
+	YUI_PREVIEW_THEME=Standard .build/Yui.app/Contents/MacOS/Yui --preview Resources/theme-standard.png
+	YUI_PREVIEW_THEME=Classic .build/Yui.app/Contents/MacOS/Yui --preview Resources/theme-classic.png
 
 install: all
 	mkdir -p "$(HOME)/Library/Input Methods"

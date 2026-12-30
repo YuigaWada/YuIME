@@ -55,27 +55,33 @@ final class YuiController: IMKInputController {
         panel.orderOut(nil)
       } else {
         panel.show(
-          draft.choices.map(\.label), draft.index, client,
-          session.caret - draft.text.utf16.count, emoji: true)
+          draft.choices.map(\.value), draft.index, client,
+          session.caret - draft.text.utf16.count, reading: draft.text,
+          emojiNames: draft.choices.map(\.name))
       }
     } else if session.latin {
-      panel.show([], nil, client, session.caret, latin: true)
+      panel.show([], nil, client, session.caret, literal: session.literalText)
     } else if let p = session.state.active {
       let state = session.state
       let focus =
         state.parts.count > 1
         ? Candidates.Focus(words: state.parts.map(\.value), index: state.focus) : nil
-      panel.show(p.choices, p.index, client, selection.location, focus: focus)
+      panel.show(
+        p.choices, p.index, client, focus == nil ? selection.location : session.leading.utf16.count,
+        focus: focus, reading: p.key)
     } else if raw.isEmpty {
       panel.orderOut(nil)
     } else if !session.waiting {
       // Keep the window anchored while the next result replaces its rows.
-      if !panel.isVisible { panel.show([s], nil, client, session.leading.utf16.count) }
+      let reading = roman.parse(raw)
+      if !panel.isVisible {
+        panel.show([reading], nil, client, session.leading.utf16.count, reading: reading)
+      }
       session.predict(left) { [weak self, weak target = client as AnyObject] choices in
         guard let self, let target = target as? IMKTextInput,
           position == NSNotFound || target.markedRange().location == position
         else { return }
-        self.panel.show(choices, nil, target, self.session.leading.utf16.count)
+        self.panel.show(choices, nil, target, self.session.leading.utf16.count, reading: reading)
       }
     }
   }
@@ -162,7 +168,7 @@ final class YuiController: IMKInputController {
       session.beginLatin()
     }
     if session.displayed.isEmpty {
-      if session.latin { panel.show([], nil, client, 0, latin: true) } else { panel.orderOut(nil) }
+      if session.latin { panel.show([], nil, client, 0, literal: "") } else { panel.orderOut(nil) }
     } else {
       render(client)
     }
