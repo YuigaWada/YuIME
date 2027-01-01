@@ -60,14 +60,14 @@ final class YuiController: IMKInputController {
           emojiNames: draft.choices.map(\.name))
       }
     } else if session.latin {
-      panel.show([], nil, client, session.caret, literal: session.literalText)
+      panel.show([], nil, client, session.literalStart, literal: session.literalText)
     } else if let p = session.state.active {
       let state = session.state
       let focus =
         state.parts.count > 1
         ? Candidates.Focus(words: state.parts.map(\.value), index: state.focus) : nil
       panel.show(
-        p.choices, p.index, client, focus == nil ? selection.location : session.leading.utf16.count,
+        p.choices, p.index, client, selection.location,
         focus: focus, reading: p.key)
     } else if raw.isEmpty {
       panel.orderOut(nil)
@@ -372,7 +372,7 @@ final class YuiController: IMKInputController {
       case 48, 123, 124:
         let d = code == 123 || (code == 48 && shift) ? -1 : 1
         if !converting && code == 48 { session.convert(left) }
-        session.move(d, resize: shift && code != 48, context: converting ? left : "")
+        session.move(d, resize: shift && code != 48, context: left)
       case 98, 97, 100, 101, 109:
         let kana = session.reading
         let kata = kana.applyingTransform(.hiraganaToKatakana, reverse: false) ?? kana

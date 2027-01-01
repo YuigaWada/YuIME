@@ -1,8 +1,14 @@
+public typealias WordPath = [(length: Int, word: String)]
+
 public struct ResultSet {
   public let words: [String]
   public let lengths: [Int]
+  public let paths: [String: WordPath]
   public let contextualWord: String?
-  public init(words: [String], lengths: [Int], contextualWord: String? = nil) {
+  public init(
+    words: [String], lengths: [Int], paths: [String: WordPath] = [:], contextualWord: String? = nil
+  ) {
+    self.paths = paths
     self.contextualWord = contextualWord
     self.words = words
     self.lengths = lengths
@@ -13,6 +19,7 @@ public struct Segment {
   public let key: String
   public private(set) var choices: [String]
   public private(set) var index = 0
+  fileprivate var needsCandidates = false
   public var value: String { choices[index] }
   public init(_ key: String, _ candidates: [String]) {
     self.key = key
@@ -33,11 +40,13 @@ public struct Composition {
   public private(set) var cursor = 0
   public private(set) var parts = [Segment]()
   public private(set) var focus = 0
-  public mutating func reopen() {
+  public mutating func reopen(resolve: (String, String) -> Segment) {
     guard converting else { return }
     focus = parts.count - 1
+    loadCandidates(resolve)
   }
   private var lengths = [Int]()
+  private var paths = [String: WordPath]()
   public init() {}
   public var converting: Bool { !parts.isEmpty }
   public var active: Segment? { converting ? parts[focus] : nil }
@@ -61,6 +70,7 @@ public struct Composition {
     parts = []
     focus = 0
     lengths = []
+    paths = [:]
   }
   public mutating func erase(forward: Bool) {
     if converting {
@@ -73,11 +83,52 @@ public struct Composition {
       cursor = i
     }
   }
-  public mutating func start(_ segment: Segment, lengths: [Int] = []) {
+  public mutating func start(
+    _ segment: Segment, lengths: [Int] = [], paths: [String: WordPath] = [:]
+  ) {
     guard !raw.isEmpty else { return }
     parts = [segment]
     focus = 0
     self.lengths = lengths
+    self.paths = paths
+  }
+
+  // Choose boundaries after Space has selected a spelling, not before.
+  private mutating func split(_ segment: Segment, resolve: (String, String) -> Segment) {
+    // A model-only spelling has no reliable reading alignment. Fall back
+    // to the highest-ranked aligned candidate instead of running Zenz for
+    // every piece of a long sentence on the first Tab.
+    var path = paths[segment.value]
+    if path == nil, !paths.isEmpty {
+      for word in segment.choices {
+        if let candidate = paths[word] {
+          path = candidate
+          break
+        }
+      }
+    }
+    let sizes = path?.map(\.length) ?? lengths
+    guard sizes.count > 1 else { return }
+    var rest = segment.key[...]
+    var chunks = [Segment]()
+    var before = ""
+    for (i, n) in sizes.enumerated() {
+      guard n > 0, let end = rest.index(rest.startIndex, offsetBy: n, limitedBy: rest.endIndex)
+      else { return }
+      let key = String(rest[..<end])
+      if let path {
+        var chunk = Segment(key, [path[i].word])
+        chunk.needsCandidates = true
+        chunks.append(chunk)
+      } else {
+        // Converters that return only reading lengths have no surface hints.
+        let chunk = resolve(key, before)
+        chunks.append(chunk)
+        before += chunk.value
+      }
+      rest = rest[end...]
+    }
+    if rest.isEmpty { parts = chunks }
   }
   public mutating func cycle(_ d: Int) {
     if converting {
@@ -92,22 +143,47 @@ public struct Composition {
     return true
   }
   public mutating func forget() { if converting { parts[focus].removeSelected() } }
-  // Repartition the unconfirmed suffix, preserving earlier selections.
+  // Expand the candidate list only on first focus, keeping the spelling from
+  // the whole-sentence path. Tab should never run inference for every word.
+  private mutating func loadCandidates(_ resolve: (String, String) -> Segment) {
+    let current = parts[focus]
+    guard current.needsCandidates else { return }
+    let options = resolve(current.key, prefix).choices
+    parts[focus] = Segment(current.key, [current.value] + options.filter { $0 != current.value })
+  }
+
   public mutating func move(_ d: Int, resize: Bool, resolve: (String, String) -> Segment) {
     guard let current = active else {
       cursor = max(0, min(raw.count, cursor + d))
       return
     }
-    if resize || (parts.count == 1 && lengths.count > 1) {
-      let tail = parts.dropFirst(focus).map(\.key).joined()
-      let n = resize ? current.key.count + d : lengths[0]
-      guard n > 0, n <= tail.count else { return }
-      let before = prefix
-      parts.removeSubrange(focus...)
-      let first = resolve(String(tail.prefix(n)), before)
-      parts.append(first)
-      if n < tail.count { parts.append(resolve(String(tail.dropFirst(n)), before + first.value)) }
+    guard d == -1 || d == 1 else { return }
+    if !resize {
+      if !paths.isEmpty || !lengths.isEmpty {
+        split(current, resolve: resolve)
+        paths = [:]
+        lengths = []
+      }
+      focus = (focus + d + parts.count) % parts.count
+      loadCandidates(resolve)
+      return
     }
-    if !resize { focus = ((focus + d) % parts.count + parts.count) % parts.count }
+
+    // Move the right boundary by one reading character. Never re-rank
+    // untouched ranges, even when a one-character neighbour disappears.
+    let next = focus + 1
+    let hasNext = next < parts.count
+    let n = current.key.count + d
+    guard n > 0, d < 0 || hasNext else { return }
+    let combined = current.key + (hasNext ? parts[next].key : "")
+    let before = prefix
+    let first = resolve(String(combined.prefix(n)), before)
+    var changed = [first]
+    if n < combined.count {
+      changed.append(resolve(String(combined.dropFirst(n)), before + first.value))
+    }
+    parts.replaceSubrange(focus..<(hasNext ? next + 1 : next), with: changed)
+    lengths = []
+    paths = [:]
   }
 }

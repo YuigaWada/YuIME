@@ -57,6 +57,53 @@ final class AnchorTests: XCTestCase {
     XCTAssertEqual(result, other)
   }
 
+  func testShiftBeforeTypingUsesSelectedInsertionPoint() {
+    let result = CandidateAnchor.resolve(
+      offset: 0, screens: screens, insertionOnly: true,
+      line: { _ in
+        XCTFail("No character exists yet")
+        return .zero
+      },
+      marked: { NSRange(location: NSNotFound, length: 0) },
+      selection: { NSRange(location: 34, length: 0) },
+      caret: {
+        XCTAssertEqual($0, NSRange(location: 34, length: 0))
+        return self.point
+      })
+    XCTAssertEqual(result, point)
+  }
+
+  func testShiftAfterKanaAvoidsPastEndAndLeftEdge() {
+    let result = CandidateAnchor.resolve(
+      offset: 3, screens: screens, insertionOnly: true, allowEdge: false,
+      line: {
+        XCTAssertEqual($0, 0)
+        return self.point
+      },
+      marked: { NSRange(location: 8, length: 3) },
+      selection: { NSRange(location: 11, length: 0) },
+      caret: {
+        XCTAssertEqual($0.location, 11)
+        return CGRect(x: 0, y: 720, width: 0, height: 18)
+      })
+    XCTAssertEqual(result, point)
+  }
+
+  func testABCAtScreenEdgeWaitsForLayout() {
+    for x in [0, -1440] {
+      let edge = CGRect(x: x, y: 280, width: 0, height: 18)
+      func locate(_ allowEdge: Bool, _ caret: CGRect) -> CGRect? {
+        CandidateAnchor.resolve(
+          offset: 0, screens: screens, allowEdge: allowEdge,
+          line: { _ in edge }, marked: { NSRange(location: 9, length: 1) },
+          selection: { NSRange(location: 10, length: 0) }, caret: { _ in caret })
+      }
+      XCTAssertNil(locate(false, .zero))
+      XCTAssertEqual(locate(true, edge), edge)
+      XCTAssertEqual(locate(false, point), point)
+    }
+  }
+
   func testMissingCoordinatesDoNotPlacePanelAtOrigin() {
     XCTAssertNil(
       CandidateAnchor.resolve(

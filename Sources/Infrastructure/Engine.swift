@@ -27,7 +27,9 @@ public final class Engine: Converter {
     sqlite3_close(db)
   }
   struct Path {
-    var cost: Int, right: Int, value: String, lengths: [Int]
+    let cost: Int, right: Int
+    let pieces: WordPath
+    var value: String { pieces.map(\.word).joined() }
   }
   private struct Entry {
     let left: Int, right: Int, cost: Int, value: String
@@ -52,7 +54,7 @@ public final class Engine: Converter {
   private func lattice(_ input: String, cancelled: () -> Bool) -> [Path] {
     let chars = Array(input)
     var states = Array(repeating: [Path](), count: chars.count + 1)
-    states[0] = [Path(cost: 0, right: 0, value: "", lengths: [])]
+    states[0] = [Path(cost: 0, right: 0, pieces: [])]
     return matrix.withUnsafeBytes { bytes in
       let m = bytes.bindMemory(to: UInt16.self)
       let size = Int(m[0])
@@ -65,7 +67,7 @@ public final class Engine: Converter {
             states[i + n].append(
               Path(
                 cost: prev.cost + cost + transition(prev.right, l), right: r,
-                value: prev.value + word, lengths: prev.lengths + [n]))
+                pieces: prev.pieces + [(n, word)]))
           }
         }
         extend(1, 0, 0, 13000, String(chars[i]))
@@ -163,22 +165,46 @@ public final class Engine: Converter {
     if repair == nil, kana.count >= 3, reading.count == kana.count + 1,
       kana.allSatisfy({ ("ぁ"..."ゖ").contains($0) || $0 == "ー" })
     {
-      for p in lattice(kana, cancelled: cancelled).filter({ $0.lengths.count == 1 }).prefix(3) {
+      for p in lattice(kana, cancelled: cancelled).filter({ $0.pieces.count == 1 }).prefix(3) {
         add(p.value)
       }
     }
     let paths = lattice(input, cancelled: cancelled)
     guard !cancelled() else { return nil }
+    // For the same spelling prefer the finer dictionary path. Reuse the
+    // existing candidate scan rather than searching the entire lattice again.
+    let aligned = input.count == reading.count
+    var partitions = [String: WordPath]()
     for p in paths {
-      add(p.value)
+      let value = p.value
+      add(value)
+      if aligned {
+        let word =
+          marks.isEmpty
+          ? value
+          : value.replacingOccurrences(of: "、", with: "，")
+            .replacingOccurrences(of: "。", with: "．")
+        if p.pieces.count > (partitions[word]?.count ?? 0) {
+          partitions[word] =
+            marks.isEmpty
+            ? p.pieces
+            : p.pieces.map {
+              (
+                $0.length,
+                $0.word.replacingOccurrences(of: "、", with: "，")
+                  .replacingOccurrences(of: "。", with: "．")
+              )
+            }
+        }
+      }
       if words.count >= 45 { break }
     }
     add(reading)
     add(reading.applyingTransform(.hiraganaToKatakana, reverse: false) ?? reading)
+    let fallback = aligned ? paths.first?.pieces : nil
+    let pieces = words.first.flatMap { partitions[$0] } ?? fallback
     return ResultSet(
-      words: words,
-      lengths: input.count == reading.count
-        ? (paths.first?.lengths ?? [reading.count]) : [reading.count],
+      words: words, lengths: pieces?.map(\.length) ?? [reading.count], paths: partitions,
       contextualWord: contextualWord
     )
   }

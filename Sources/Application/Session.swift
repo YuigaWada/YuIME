@@ -47,6 +47,8 @@ public final class Session {
   private var runs = [LatinRun]()
   public private(set) var latin = false
   public var literalText: String { latin ? (runs.last?.literal.raw ?? "") : "" }
+  // IMK uses UTF-16 offsets in the displayed string, not raw keystrokes.
+  public var literalStart: Int { leading.utf16.count - literalText.utf16.count }
   public var mixed: Bool { !runs.isEmpty }
   public var leading: String {
     runs.map { $0.left + $0.literal.raw }.joined()
@@ -200,7 +202,7 @@ public final class Session {
     pending = nil
     waiting = false
     before = job.query.before
-    state.start(ranked(job.query, r), lengths: r.lengths)
+    state.start(ranked(job.query, r), lengths: r.lengths, paths: r.paths)
     if queuedSteps != 0 { state.cycle(queuedSteps) }
     queuedSteps = 0
   }
@@ -274,7 +276,7 @@ public final class Session {
     suspended = state
     state = original
     before = originalBefore
-    state.reopen()
+    state.reopen(resolve: resolvePart)
     return true
   }
   public func restore() -> String? {
@@ -351,13 +353,16 @@ public final class Session {
       runs[runs.count - 1].move(d)
       return
     }
+    if resize && !state.converting && !state.raw.isEmpty { convert(context) }
     if !state.converting {
       state.applyEdit(roman.edit(state.raw, cursor: state.cursor, forward: d > 0, deleting: false))
       return
     }
-    state.move(d, resize: resize) { [self] key, prefix in
-      let q = Query(key, context + leading + prefix)
-      return ranked(q, service.submit(q).wait())
-    }
+    state.move(d, resize: resize, resolve: resolvePart)
+  }
+
+  private func resolvePart(_ key: String, _ prefix: String) -> Segment {
+    let q = Query(key, before + prefix)
+    return ranked(q, service.submit(q).wait())
   }
 }

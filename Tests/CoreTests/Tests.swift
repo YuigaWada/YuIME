@@ -87,6 +87,81 @@ final class Tests: XCTestCase {
 }
 
 final class CompositionTests: XCTestCase {
+  func testTabVisitsAllRangesAndKeepsOtherChoices() {
+    var c = Composition()
+    c.insert("kyouhaiitenki")
+    c.start(
+      Segment("きょうはいいてんき", ["今日はいい天気"]), lengths: [3, 1, 2, 3],
+      paths: ["今日はいい天気": [(3, "今日"), (1, "は"), (2, "いい"), (3, "天気")]])
+    var calls = [String]()
+    func resolve(_ key: String, _ prefix: String) -> Segment {
+      calls.append(prefix + "|" + key)
+      return Segment(key, key == "いい" ? ["良い", "いい"] : [key])
+    }
+    c.move(1, resize: false, resolve: resolve)
+    XCTAssertEqual(calls, ["今日|は"])
+    XCTAssertEqual(c.surface, "今日はいい天気")
+    c.move(1, resize: false, resolve: resolve)
+    c.cycle(1)
+    XCTAssertEqual(c.surface, "今日は良い天気")
+    c.move(1, resize: false, resolve: resolve)
+    XCTAssertEqual(calls.last, "今日は良い|てんき")
+    c.move(1, resize: false, resolve: resolve)
+    XCTAssertEqual(c.active?.key, "きょう")
+    c.move(1, resize: true, resolve: resolve)
+    XCTAssertEqual(c.parts.map(\.key), ["きょうは", "いい", "てんき"])
+    c.move(1, resize: false, resolve: resolve)
+    XCTAssertEqual(c.active?.value, "良い")
+    c.move(-1, resize: false, resolve: resolve)
+    c.move(-1, resize: false, resolve: resolve)
+    XCTAssertEqual(c.active?.key, "てんき")
+  }
+
+  func testBoundaryMovesOneKanaAndPreservesUnrelatedRanges() {
+    var c = Composition()
+    c.insert("kyouhaiitenki")
+    c.start(
+      Segment("きょうはいいてんき", ["今日はいい天気"]), lengths: [3, 1, 2, 3],
+      paths: ["今日はいい天気": [(3, "今日"), (1, "は"), (2, "いい"), (3, "天気")]])
+    func resolve(_ key: String, _ context: String) -> Segment { Segment(key, [key]) }
+    c.move(-1, resize: false, resolve: resolve)
+    c.move(-1, resize: true, resolve: resolve)
+    XCTAssertEqual(c.parts.map(\.key), ["きょう", "は", "いい", "てん", "き"])
+    c.move(1, resize: true, resolve: resolve)
+    c.move(1, resize: true, resolve: resolve)
+    XCTAssertEqual(c.active?.key, "てんき")
+    c.move(1, resize: false, resolve: resolve)
+    for key in ["きょ", "き", "き", "きょ", "きょう"] {
+      c.move(c.active!.key.count >= key.count ? -1 : 1, resize: true, resolve: resolve)
+      XCTAssertEqual(c.active?.key, key)
+      XCTAssertEqual(c.parts.map(\.key).joined(), "きょうはいいてんき")
+      XCTAssertEqual(c.parts.last?.value, "てんき")
+    }
+  }
+
+  func testTabUsesSelectedSpellingAndFallsBackToAlignedWords() {
+    for (steps, expected) in [(0, "今日は良い天気"), (1, "今日は良い天気"), (2, "今日はいい天気")] {
+      var c = Composition()
+      c.insert("kyouhaiitenki")
+      c.start(
+        Segment("きょうはいいてんき", ["きょうはイイ天気", "今日は良い天気", "今日はいい天気"]),
+        lengths: [3, 1, 5],
+        paths: [
+          "今日は良い天気": [(3, "今日"), (1, "は"), (2, "良い"), (3, "天気")],
+          "今日はいい天気": [(4, "今日は"), (2, "いい"), (3, "天気")],
+        ])
+      c.cycle(steps)
+      var calls = 0
+      c.move(1, resize: false) { key, _ in
+        calls += 1
+        return Segment(key, [key])
+      }
+      XCTAssertEqual(calls, 1)
+      XCTAssertEqual(c.surface, expected)
+      XCTAssertEqual(c.active?.key, steps == 2 ? "いい" : "は")
+    }
+  }
+
   func testResizeAndNavigate() {
     var c = Composition()
     c.insert("nihongo")

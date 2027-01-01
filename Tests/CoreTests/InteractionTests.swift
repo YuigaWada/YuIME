@@ -39,6 +39,38 @@ final class InteractionTests: XCTestCase {
       ConversionService { engine })
   }
 
+  func testPartialConversionWithRealDictionaryAndReopen() throws {
+    let model = try Engine(data)
+    let s = Session(
+      try Roman(data.appendingPathComponent("roman.tsv")), MemoryHistory(),
+      ConversionService { model })
+    s.insert("kyouhaiitenkidesu")
+    s.convert("")
+    let sentence = s.displayed
+    s.move(1, resize: false, context: "")
+    let keys = s.state.parts.map(\.key)
+    XCTAssertGreaterThan(keys.count, 2)
+    XCTAssertEqual(keys.joined(), "きょうはいいてんきです")
+    XCTAssertEqual(s.displayed, sentence)
+    let committed = s.commit()
+    XCTAssertTrue(s.reopen())
+    XCTAssertEqual(s.displayed, committed)
+    XCTAssertEqual(s.state.active?.key, keys.last)
+    XCTAssertGreaterThan(s.state.active!.choices.count, 1)
+    XCTAssertEqual(s.restore(), committed)
+  }
+
+  func testShiftLeftFromReadingStartsFineConversion() throws {
+    let s = try session()
+    s.insert("kyou")
+    s.move(-1, resize: true, context: "")
+    XCTAssertEqual(s.state.parts.map(\.key), ["きょ", "う"])
+    s.move(-1, resize: true, context: "")
+    XCTAssertEqual(s.state.parts.map(\.key), ["き", "ょう"])
+    s.cancel()
+    XCTAssertEqual(s.displayed, "きょう")
+  }
+
   func testBackspaceRemovesVisibleKanaNotOneRomanKey() throws {
     let s = try session()
     for (raw, steps) in [
@@ -296,6 +328,34 @@ final class InteractionTests: XCTestCase {
 }
 
 extension InteractionTests {
+  func testLatinPanelStaysAtRunStartWhileTypingAndEditing() throws {
+    let s = try session()
+    s.beginLatin()
+    XCTAssertEqual(s.literalStart, 0)
+    s.insert("Git")
+    XCTAssertEqual(s.literalStart, 0)
+    s.endLatin(space: false)
+    s.insert("aaa")
+    s.beginLatin()
+    XCTAssertEqual(s.literalStart, "Gitあああ".utf16.count)
+    s.insert("Hub")
+    s.move(-1, resize: false, context: "")
+    s.erase(forward: false)
+    XCTAssertEqual(s.literalStart, "Gitあああ".utf16.count)
+    XCTAssertEqual(s.caret, 7)
+    XCTAssertEqual(s.displayed, "GitあああHb")
+  }
+
+  func testLatinPanelAfterConvertedTextUsesSurfaceLength() throws {
+    let s = try session()
+    s.insert("hashi")
+    s.convert("")
+    s.beginLatin()
+    s.insert("API")
+    XCTAssertEqual(s.displayed, "橋API")
+    XCTAssertEqual(s.literalStart, 1)
+  }
+
   func testLatinSpaceTabAndCommit() throws {
     let s = try session()
     s.insert("kono")
@@ -346,6 +406,7 @@ extension InteractionTests {
     s.move(-1, resize: false, context: "")
     s.insert("i")
     XCTAssertEqual(s.displayed, "このSwiftで")
+    XCTAssertEqual(s.literalStart, 2)
     XCTAssertEqual(s.caret, 5)
     s.cancel()
     XCTAssertEqual(s.displayed, "こので")
