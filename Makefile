@@ -24,3 +24,7 @@ install: all
 	.build/Yui.app/Contents/MacOS/Yui --install-local
 	codesign --verify --strict "$(HOME)/Library/Input Methods/YuiMac.app"
 	swift scripts/register.swift --install
+
+.PHONY: release
+release: all
+	bash scripts/release.sh

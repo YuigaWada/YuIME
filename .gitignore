@@ -20,3 +20,6 @@ __pycache__/
 .env.*
 *.pem
 *.p12
+
+# Separately versioned Pages site
+/web/
