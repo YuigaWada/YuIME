@@ -3,12 +3,12 @@
 <plist version="1.0"><dict>
 <key>CFBundleIdentifier</key><string>dev.yuiga.inputmethod.YuiMac</string>
 <key>CFBundleExecutable</key><string>Yui</string>
-<key>CFBundleName</key><string>Yui</string>
-<key>CFBundleDisplayName</key><string>Yui</string>
+<key>CFBundleName</key><string>YuIME</string>
+<key>CFBundleDisplayName</key><string>YuIME</string>
 <key>CFBundleIconFile</key><string>Yui.icns</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleDevelopmentRegion</key><string>ja</string>
-<key>CFBundleVersion</key><string>3</string>
+<key>CFBundleVersion</key><string>4</string>
 <key>CFBundleShortVersionString</key><string>0.1.0</string>
 <key>LSMinimumSystemVersion</key><string>15.0</string>
 <key>LSUIElement</key><true/>

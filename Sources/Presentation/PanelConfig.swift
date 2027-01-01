@@ -8,7 +8,7 @@ public final class PanelConfig {
       ".config/yui/config.json"))
   public static let changed = Notification.Name("YuiPanelConfigChanged")
   public let file: URL
-  public private(set) var current = PanelPreferences()
+  public private(set) var current = PanelPreferences.defaults
   private var source: DispatchSourceFileSystemObject?
   private var fileSource: DispatchSourceFileSystemObject?
   deinit {
@@ -39,6 +39,36 @@ public final class PanelConfig {
     watchFile()
   }
 
+  // Merge only edited keys so another editor's changes and unknown keys survive.
+  public func save(_ next: PanelPreferences) throws {
+    let data = try Data(contentsOf: file)
+    let decoder = JSONDecoder()
+    _ = try decoder.decode(PanelPreferences.self, from: data)
+    guard var json = try JSONSerialization.jsonObject(with: data) as? [String: Any]
+    else { throw CocoaError(.propertyListReadCorrupt) }
+    func fields(_ prefs: PanelPreferences) throws -> [String: NSObject] {
+      let encoded = try JSONEncoder().encode(prefs)
+      guard let dict = try JSONSerialization.jsonObject(with: encoded) as? [String: NSObject]
+      else { throw CocoaError(.propertyListWriteInvalid) }
+      return dict
+    }
+    let old = try fields(current)
+    for (key, value) in try fields(next) where value != old[key] {
+      json[key] = value
+    }
+    let encoded = try JSONSerialization.data(
+      withJSONObject: json, options: [.prettyPrinted, .sortedKeys])
+    let validated = try decoder.decode(PanelPreferences.self, from: encoded)
+    try encoded.write(to: file, options: .atomic)
+    publish(validated)
+  }
+
+  private func publish(_ next: PanelPreferences) {
+    guard next != current else { return }
+    current = next
+    NotificationCenter.default.post(name: Self.changed, object: self)
+  }
+
   private func watchFile() {
     fileSource?.cancel()
     fileSource = nil
@@ -56,9 +86,7 @@ public final class PanelConfig {
   private func reload() {
     do {
       let next = try JSONDecoder().decode(PanelPreferences.self, from: Data(contentsOf: file))
-      guard next != current else { return }
-      current = next
-      NotificationCenter.default.post(name: Self.changed, object: nil)
+      publish(next)
     } catch { NSLog("Yui: keeping previous config: %@", error.localizedDescription) }
   }
 }

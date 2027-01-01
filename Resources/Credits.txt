@@ -5,6 +5,5 @@ Mozc dictionary (indexed for SQLite), connection data and romaji table
 https://github.com/google/mozc (see Mozc-LICENSE and README.txt)
 ZenzInfer v0.1.0 https://github.com/nuskey8/ZenzInfer (see ZenzInfer-LICENSE)
 Zstandard https://github.com/facebook/zstd (see Zstd-LICENSE)
-Icon https://yuiga.dev/images/icon.webp
 Unicode emoji short names from iamcal/emoji-data (MIT, see emoji-data-LICENSE)
 https://github.com/iamcal/emoji-data/tree/e77759c296ed37beb0dbd63908b43d8619509c6d

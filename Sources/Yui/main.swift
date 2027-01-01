@@ -6,9 +6,49 @@ import InputMethodKit
 import Presentation
 
 let app = NSApplication.shared
+if CommandLine.arguments.count == 3, CommandLine.arguments[1] == "--bundle-icons" {
+  try MainActor.assumeIsolated {
+    try IconInstaller.write(YuIcon.logo, to: URL(fileURLWithPath: CommandLine.arguments[2]))
+  }
+  exit(0)
+}
+if CommandLine.arguments.dropFirst().first == "--install-local" {
+  do {
+    try MainActor.assumeIsolated { try IconInstaller.install(from: Bundle.main.bundleURL) }
+  } catch {
+    NSLog("YuIME installation failed: %@", String(describing: error))
+    exit(1)
+  }
+  exit(0)
+}
+// Standalone settings use the same watched file without starting a second IMK server.
+if CommandLine.arguments.dropFirst().first == "--settings" {
+  MainActor.assumeIsolated {
+    let panel = SettingsWindow.shared
+    let observer = NotificationCenter.default.addObserver(
+      forName: NSWindow.willCloseNotification, object: panel, queue: .main
+    ) { _ in NSApp.terminate(nil) }
+    panel.showSettings()
+    app.run()
+    NotificationCenter.default.removeObserver(observer)
+  }
+  exit(0)
+}
 let resources = Bundle.main.resourceURL!
 let emojiCatalog = try EmojiCatalog(file: resources.appendingPathComponent("emoji.tsv"))
 let roman = try Roman(resources.appendingPathComponent("roman.tsv"))
+if CommandLine.arguments.count == 3, CommandLine.arguments[1] == "--preview-settings" {
+  let panel = MainActor.assumeIsolated { SettingsWindow.shared }
+  let view = panel.contentView!
+  panel.displayIfNeeded()
+  RunLoop.main.run(until: Date().addingTimeInterval(0.2))
+  view.layoutSubtreeIfNeeded()
+  let bitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds)!
+  view.cacheDisplay(in: view.bounds, to: bitmap)
+  try bitmap.representation(using: .png, properties: [:])!.write(
+    to: URL(fileURLWithPath: CommandLine.arguments[2]))
+  exit(0)
+}
 if CommandLine.arguments.count == 3,
   [
     "--preview", "--preview-typing", "--preview-segment", "--preview-emoji", "--preview-typo",
@@ -18,11 +58,12 @@ if CommandLine.arguments.count == 3,
     CommandLine.arguments[1])
 {
   let panel = Candidates()
-  var prefs = PanelPreferences()
+  var prefs = PanelPreferences.defaults
   let env = ProcessInfo.processInfo.environment
   if let theme = env["YUI_PREVIEW_THEME"].flatMap(PanelTheme.init(rawValue:)) {
     prefs.theme = theme
   }
+  if let path = env["YUI_PREVIEW_ICON"] { prefs.icon = path }
   prefs.appearance = env["YUI_PREVIEW_DARK"] == "1" ? .dark : .light
   prefs.compact = env["YUI_PREVIEW_FULL"] != "1"
   prefs.hints = env["YUI_PREVIEW_HINTS"] == "1"
@@ -31,8 +72,8 @@ if CommandLine.arguments.count == 3,
   case "--preview-segment":
     input = "今日はいい天気"
     panel.layoutRows(
-      ["はいい天気", "は良い天気", "はイイ天気", "は好い天気", "は良い転機"], 0, .zero,
-      focus: .init(words: ["今日", "はいい天気"], index: 1), reading: "はいいてんき", prefs: prefs)
+      ["いい", "良い", "イイ", "好い", "言い"], 0, .zero,
+      focus: .init(words: ["今日", "は", "いい", "天気"], index: 2), reading: "いい", prefs: prefs)
   case "--preview-latin":
     input = roman.parse("kono") + "git"
     panel.layoutRows([], nil, .zero, reading: "", literal: "git", prefs: prefs)
@@ -81,7 +122,17 @@ if CommandLine.arguments.count == 3,
     to: URL(fileURLWithPath: CommandLine.arguments[2]))
   exit(0)
 }
-_ = PanelConfig.shared
+let config = PanelConfig.shared
+var installedIcon = config.current.icon
+let iconObserver = NotificationCenter.default.addObserver(
+  forName: PanelConfig.changed, object: nil, queue: .main
+) { _ in
+  DispatchQueue.main.async {
+    guard config.current.icon != installedIcon else { return }
+    installedIcon = config.current.icon
+    IconInstaller.refresh()
+  }
+}
 let history = History(
   FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
     .appendingPathComponent("Yui/history.zst"))

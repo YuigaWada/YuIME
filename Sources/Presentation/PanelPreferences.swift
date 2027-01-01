@@ -7,11 +7,21 @@ public struct PanelPreferences: Codable, Equatable {
   public var scale: CGFloat = 0.8
   public var numbers = true
   public var hints = false
-  public var appearance: Appearance = .system
+  public var appearance: Appearance = .light
+  public static let defaultIcon = "default"
+  public var icon = defaultIcon
+
+  public static let defaults: PanelPreferences = {
+    guard let url = Bundle.main.url(forResource: "config", withExtension: "json"),
+      let data = try? Data(contentsOf: url),
+      let prefs = try? JSONDecoder().decode(PanelPreferences.self, from: data)
+    else { return PanelPreferences() }
+    return prefs
+  }()
   public init() {}
 
   private enum CodingKeys: String, CodingKey {
-    case theme, scale, compact, numbers, hints, appearance
+    case theme, scale, compact, numbers, hints, appearance, icon
   }
   public init(from decoder: Decoder) throws {
     let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -34,6 +44,7 @@ public struct PanelPreferences: Codable, Equatable {
     compact = try c.decodeIfPresent(Bool.self, forKey: .compact) ?? compact
     numbers = try c.decodeIfPresent(Bool.self, forKey: .numbers) ?? numbers
     hints = try c.decodeIfPresent(Bool.self, forKey: .hints) ?? hints
+    icon = try c.decodeIfPresent(String.self, forKey: .icon) ?? icon
     appearance = try c.decodeIfPresent(Appearance.self, forKey: .appearance) ?? appearance
   }
 }

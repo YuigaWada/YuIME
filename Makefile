@@ -13,6 +13,7 @@ test: data
 
 .PHONY: previews
 previews: all
+	.build/Yui.app/Contents/MacOS/Yui --preview-settings Resources/preview-settings.png
 	@for name in preview-typing preview preview-segment preview-emoji preview-typo preview-latin; do \
 		.build/Yui.app/Contents/MacOS/Yui --$$name Resources/$$name.png || exit 1; \
 	done
@@ -20,8 +21,6 @@ previews: all
 	YUI_PREVIEW_THEME=Classic .build/Yui.app/Contents/MacOS/Yui --preview Resources/theme-classic.png
 
 install: all
-	mkdir -p "$(HOME)/Library/Input Methods"
-	ditto .build/Yui.app "$(HOME)/Library/Input Methods/YuiMac.app"
-	/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$(HOME)/Library/Input Methods/YuiMac.app"
+	.build/Yui.app/Contents/MacOS/Yui --install-local
 	codesign --verify --strict "$(HOME)/Library/Input Methods/YuiMac.app"
 	swift scripts/register.swift --install

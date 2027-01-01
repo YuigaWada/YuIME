@@ -34,9 +34,6 @@ final class Candidates: NSPanel {
     guard isVisible, let data = lastContent, let anchor = lastAnchor else { return }
     drawPanel(data, anchor, prefs: PanelConfig.shared.current)
   }
-  let mark = Bundle.main.url(forResource: "Yui", withExtension: "icns").flatMap {
-    NSImage(contentsOf: $0)
-  }
   struct Focus {
     let words: [String]
     let index: Int
@@ -65,8 +62,11 @@ final class Candidates: NSPanel {
     _ offset: Int, attempt: Int
   ) {
     let screens = NSScreen.screens.map(\.frame)
+    let delays = [0.016, 0.04, 0.08]
+    let latin = lastContent?.literal
     let rect = CandidateAnchor.resolve(
-      offset: offset, screens: screens,
+      offset: offset, screens: screens, insertionOnly: latin?.isEmpty == true,
+      allowEdge: latin == nil || (attempt == delays.count && lastAnchor == nil),
       line: { index in
         var line = NSRect.zero
         _ = client.attributes(forCharacterIndex: index, lineHeightRectangle: &line)
@@ -76,10 +76,10 @@ final class Candidates: NSPanel {
       caret: { client.firstRect(forCharacterRange: $0, actualRange: nil) })
     if let rect {
       lastAnchor = rect
-    } else if attempt < 3 {
+    } else if attempt < delays.count {
       // Web views may publish geometry only after the next layout pass.
       let ticket = revision
-      DispatchQueue.main.asyncAfter(deadline: .now() + [0.016, 0.04, 0.08][attempt]) {
+      DispatchQueue.main.asyncAfter(deadline: .now() + delays[attempt]) {
         [weak self, weak target = client as AnyObject] in
         guard let self, self.revision == ticket, let target = target as? IMKTextInput else {
           return

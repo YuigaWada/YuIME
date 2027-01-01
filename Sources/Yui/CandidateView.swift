@@ -40,9 +40,7 @@ final class CandidateView: NSView {
     let word: String
     let detail: String
   }
-  private static let mark = Bundle.main.url(forResource: "Yui", withExtension: "icns").flatMap {
-    NSImage(contentsOf: $0)
-  }
+  private let mark: NSImage
   private static let hints = [
     "構成": "全体の組み立て", "校正": "誤字を直す", "公正": "公平な判断", "厚生": "生活の向上",
     "更生": "立ち直る", "後世": "のちの時代", "恒星": "自ら光る星", "攻勢": "攻める勢い", "鋼製": "鋼で作る",
@@ -79,6 +77,7 @@ final class CandidateView: NSView {
     let emoji = emojiNames != nil
     let numbered = literal == nil && !emoji && prefs.numbers
     let first = (selected ?? 0) / 9 * 9
+    mark = YuIcon.image(for: prefs.icon)
     self.neo = neo
     self.focus = focus
     self.selected = selected.map { $0 - first } ?? (emoji ? 0 : nil)
@@ -254,7 +253,7 @@ final class CandidateView: NSView {
     let iconSide: CGFloat = 22.5
     let icon = CGRect(x: 11, y: mid - iconSide / 2, width: iconSide, height: iconSide)
     let readingX = icon.maxX + 6
-    Self.mark?.draw(
+    mark.draw(
       in: icon, from: .zero, operation: .sourceOver,
       fraction: 1, respectFlipped: true, hints: nil)
     let rw = Self.width(right, footFont) + 3

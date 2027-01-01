@@ -82,7 +82,7 @@ extension Candidates {
       piece(word, start + 6, active - 10, .byTruncatingMiddle, selected: true)
       piece(right, start + active + 5, width - start - active - 74, .byTruncatingTail)
       label(
-        "文節 \(focus.index + 1)/\(focus.words.count)", width - 65, h - 27, 62, .darkGray,
+        "範囲 \(focus.index + 1)/\(focus.words.count)", width - 65, h - 27, 62, .darkGray,
         .systemFont(ofSize: 12))
     }
     for (i, s) in rows.enumerated() {
@@ -105,13 +105,11 @@ extension Candidates {
     let line = NSBox(frame: NSRect(x: 1, y: 21, width: width - 2, height: 1))
     line.boxType = .separator
     v.addSubview(line)
-    if let mark {
-      let icon = NSImageView(frame: NSRect(x: 8, y: 2, width: 17, height: 17))
-      icon.image = mark
-      icon.imageScaling = .scaleProportionallyUpOrDown
-      icon.setAccessibilityLabel("Yui")
-      v.addSubview(icon)
-    }
+    let icon = NSImageView(frame: NSRect(x: 8, y: 2, width: 17, height: 17))
+    icon.image = YuIcon.image(for: prefs.icon)
+    icon.imageScaling = .scaleProportionallyUpOrDown
+    icon.setAccessibilityLabel("YuIME")
+    v.addSubview(icon)
     let hint =
       focus != nil
       ? "Tab で移動　⇧← → で範囲変更" : selected == nil ? "Space で変換" : "control+fn+delete で履歴から削除"

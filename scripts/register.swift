@@ -42,8 +42,8 @@ let ready =
     property($0, kTISPropertyInputSourceID) == bundle + ".Japanese"
       && property($0, kTISPropertyInputSourceIsSelectCapable) == "1"
   }
-print("Yui available:", ready)
+print("YuIME available:", ready)
 if !ready {
-  print("システム設定のキーボードで Hiragana (Yui) を追加してください。表示されない場合は再ログインしてください。")
+  print("システム設定のキーボードで YuIME を追加してください。表示されない場合は再ログインしてください。")
   exit(1)
 }

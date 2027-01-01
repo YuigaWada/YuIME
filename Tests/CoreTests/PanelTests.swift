@@ -8,7 +8,8 @@ final class PanelTests: XCTestCase {
     XCTAssertEqual(defaults.theme, .neobrutalism)
     XCTAssertTrue(defaults.compact && defaults.numbers)
     XCTAssertFalse(defaults.hints)
-    XCTAssertEqual(defaults.appearance, .system)
+    XCTAssertEqual(defaults.appearance, .light)
+    XCTAssertEqual(defaults.icon, "default")
     let standard = try JSONDecoder().decode(
       PanelPreferences.self,
       from: Data(#"{"theme":"standard","appearance":"dark","compact":false}"#.utf8))
@@ -16,6 +17,30 @@ final class PanelTests: XCTestCase {
     XCTAssertEqual(standard.appearance, .dark)
     XCTAssertTrue(standard.numbers)
     XCTAssertFalse(standard.compact)
+  }
+
+  func testShippedConfigMatchesDefaults() throws {
+    let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+      .deletingLastPathComponent().deletingLastPathComponent()
+    let json = try Data(contentsOf: root.appendingPathComponent("Resources/config.json"))
+    let prefs = try JSONDecoder().decode(PanelPreferences.self, from: json)
+    XCTAssertEqual(prefs, PanelPreferences())
+    XCTAssertEqual(prefs.icon, PanelPreferences.defaultIcon)
+  }
+
+  @MainActor func testCustomYuIconAndReset() throws {
+    let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: dir) }
+    let file = dir.appendingPathComponent("config.json")
+    let config = PanelConfig(file: file)
+    var next = config.current
+    next.icon = "~/Pictures/好きな 画像.png"
+    next.numbers = false
+    try config.save(next)
+    XCTAssertEqual(PanelConfig(file: file).current.icon, next.icon)
+    next.icon = PanelPreferences.defaultIcon
+    try config.save(next)
+    XCTAssertEqual(PanelConfig(file: file).current, next)
   }
 
   @MainActor func testReloadAfterEditAndReplace() async throws {
@@ -41,6 +66,47 @@ final class PanelTests: XCTestCase {
     try Data("{".utf8).write(to: file)
     try await Task.sleep(nanoseconds: 100_000_000)
     XCTAssertEqual(config.current.theme, .neobrutalism)
+  }
+
+  @MainActor func testSettingsSaveMergesExternalEditsAndUnknownFields() throws {
+    let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: dir) }
+    let file = dir.appendingPathComponent("config.json")
+    let config = PanelConfig(file: file)
+    var next = config.current
+    next.theme = .standard
+    next.compact = false
+    next.numbers = false
+    next.appearance = .dark
+    next.scale = 1.35
+    try Data(#"{"hints":true,"other":{"x":12}}"#.utf8).write(to: file)
+    try config.save(next)
+    next.hints = true
+    XCTAssertEqual(config.current, next)
+    XCTAssertEqual(
+      try JSONDecoder().decode(PanelPreferences.self, from: Data(contentsOf: file)), next)
+    try config.save(PanelPreferences())
+    let saved = try Data(contentsOf: file)
+    XCTAssertEqual(try JSONDecoder().decode(PanelPreferences.self, from: saved), PanelPreferences())
+    let json = try JSONSerialization.jsonObject(with: saved) as? [String: Any]
+    XCTAssertEqual(json?["other"] as? [String: Int], ["x": 12])
+  }
+
+  @MainActor func testSettingsRejectInvalidDataWithoutOverwriting() throws {
+    let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: dir) }
+    let file = dir.appendingPathComponent("config.json")
+    let config = PanelConfig(file: file)
+    let original = try Data(contentsOf: file)
+    var invalid = config.current
+    invalid.scale = 3
+    XCTAssertThrowsError(try config.save(invalid))
+    XCTAssertEqual(try Data(contentsOf: file), original)
+    let unfinished = Data("{".utf8)
+    try unfinished.write(to: file)
+    XCTAssertThrowsError(try config.save(config.current))
+    XCTAssertEqual(try Data(contentsOf: file), unfinished)
+    XCTAssertEqual(config.current, PanelPreferences())
   }
 
   func testScaledNineRowsAndCaretAlignment() throws {
