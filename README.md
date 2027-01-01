@@ -81,7 +81,7 @@ macOS の入力メニューから「YuIME の設定…」を開きます。変�
 
 インストール前は `make` のあとに `.build/Yui.app/Contents/MacOS/Yui --settings` で設定画面だけを開けます。インストール済みの YuIME と同じ設定ファイルを使います。
 
-![YuIME の設定画面](Resources/preview-settings.png)
+![YuIME の設定画面](Resources/settings-window.png)
 
 | Neobrutalism（既定） | Standard | Classic |
 | --- | --- | --- |
