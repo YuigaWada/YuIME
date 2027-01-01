@@ -4,6 +4,9 @@ import Presentation
 
 @MainActor
 enum IconInstaller {
+  // Replacing a signed resource would invalidate the Developer ID signature.
+  static let fixedBundleIcon = Bundle.main.object(forInfoDictionaryKey: "YuIMEFixedBundleIcon") as? Bool == true
+
   static let installed = FileManager.default.homeDirectoryForCurrentUser
     .appendingPathComponent("Library/Input Methods/YuiMac.app")
 
@@ -59,6 +62,7 @@ enum IconInstaller {
 
   // Never modify a running executable or the distributable build in place.
   static func install(from source: URL) throws {
+    guard !fixedBundleIcon else { throw CocoaError(.fileWriteNoPermission) }
     let fm = FileManager.default
     try fm.createDirectory(
       at: installed.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -102,6 +106,7 @@ enum IconInstaller {
   private static var updating = false
   private static var repeatUpdate = false
   static func refresh() {
+    guard !fixedBundleIcon else { return }
     if updating {
       repeatUpdate = true
       return

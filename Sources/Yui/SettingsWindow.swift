@@ -144,7 +144,7 @@ private struct SettingsView: View {
     let picker = NSOpenPanel()
     picker.allowedContentTypes = [.png, .jpeg, .webP, .heic, .tiff, .gif]
     picker.prompt = "選択"
-    picker.message = "候補欄、メニューバー、アプリで共通の画像を選んでください。"
+    picker.message = IconInstaller.fixedBundleIcon ? "候補欄の画像を選んでください。" : "候補欄、メニューバー、アプリで共通の画像を選んでください。"
     picker.beginSheetModal(for: SettingsWindow.shared) { result in
       guard result == .OK, let url = picker.url else { return }
       guard YuIcon.load(url.path) != nil else {
@@ -268,7 +268,7 @@ private struct SettingsView: View {
       HStack(spacing: 10) {
         VStack(alignment: .leading, spacing: 1) {
           Text("アイコン")
-          Text("候補欄・メニューバー").font(.system(size: 10, weight: .medium))
+          Text(IconInstaller.fixedBundleIcon ? "候補欄" : "候補欄・メニューバー").font(.system(size: 10, weight: .medium))
         }
         Spacer()
         Image(nsImage: YuIcon.image(for: prefs.icon))

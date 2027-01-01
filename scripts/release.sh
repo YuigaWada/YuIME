@@ -3,16 +3,29 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Resources/Info.plist)
 name="YuIME-$version-arm64"
-out="$PWD/.build/release-assets"
+# Pass both Developer ID identities for distribution. Keep local builds separate.
+app_id=${APP_SIGN_IDENTITY:-}
+pkg_id=${INSTALLER_SIGN_IDENTITY:-}
+out="$PWD/.build/local-assets"
+pkg_args=()
+if [[ -n "$app_id" || -n "$pkg_id" ]]; then
+  [[ "$app_id" == "Developer ID Application: "* && "$pkg_id" == "Developer ID Installer: "* ]] || exit 2
+  out="$PWD/.build/release-assets"
+  pkg_args=(--sign "$pkg_id" --timestamp)
+fi
 tmp=$(mktemp -d "$PWD/.build/pkg.XXXXXXXX")
-trap 'rm -rf "$tmp"' EXIT
+trap 'python3 -c "import shutil,sys; shutil.rmtree(sys.argv[1])" "$tmp"' EXIT
 mkdir -p "$tmp/root" "$out"
 app="$tmp/root/YuiMac.app"
 ditto --norsrc --noextattr .build/Yui.app "$app"
 codesign --verify --strict "$app"
 cmp Resources/config.json "$app/Contents/Resources/config.json"
 [[ $(lipo -archs "$app/Contents/MacOS/Yui") == arm64 ]]
-ditto -c -k --keepParent --norsrc --noextattr "$app" "$out/$name.zip"
+if [[ -n "$app_id" ]]; then
+  /usr/libexec/PlistBuddy -c 'Add :YuIMEFixedBundleIcon bool true' "$app/Contents/Info.plist"
+  codesign --force --timestamp --options runtime --sign "$app_id" "$app"
+  codesign --verify --strict --verbose "$app"
+fi
 pkgbuild --analyze --root "$tmp/root" "$tmp/components.plist"
 /usr/libexec/PlistBuddy -c 'Set :0:BundleIsRelocatable false' "$tmp/components.plist"
 /usr/libexec/PlistBuddy -c 'Set :0:BundleOverwriteAction upgrade' "$tmp/components.plist"
@@ -42,7 +55,19 @@ cat > "$tmp/resources/Finish.html" <<'EOF'
 <p>設定はメニューバーの入力メニューから「YuIME の設定…」を開いて変更できます。</p></html>
 EOF
 productbuild --distribution "$tmp/Distribution.xml" --resources "$tmp/resources" \
-  --package-path "$tmp" "$out/$name.pkg"
+  --package-path "$tmp" ${pkg_args[@]+"${pkg_args[@]}"} "$tmp/$name.pkg"
+if [[ -n "$app_id" ]]; then
+  pkgutil --check-signature "$tmp/$name.pkg"
+  xcrun notarytool submit "$tmp/$name.pkg" --keychain-profile "${NOTARY_PROFILE:-YuIME}" --wait
+  for item in "$tmp/$name.pkg" "$app"; do
+    xcrun stapler staple "$item"
+    xcrun stapler validate "$item"
+  done
+  spctl --assess --type install -vv "$tmp/$name.pkg"
+  spctl --assess --type execute -vv "$app"
+fi
+ditto -c -k --keepParent --sequesterRsrc "$app" "$tmp/$name.zip"
+mv "$tmp/$name.zip" "$tmp/$name.pkg" "$out/"
 cd "$out"
 shasum -a 256 "$name.pkg" "$name.zip" > SHA256SUMS
 cat SHA256SUMS
