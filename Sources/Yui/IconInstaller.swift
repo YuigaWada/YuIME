@@ -62,10 +62,16 @@ enum IconInstaller {
     let fm = FileManager.default
     try fm.createDirectory(
       at: installed.deletingLastPathComponent(), withIntermediateDirectories: true)
-    let staging = try fm.url(
-      for: .itemReplacementDirectory, in: .userDomainMask,
-      appropriateFor: installed, create: true)
-    defer { try? fm.removeItem(at: staging) }
+    let staging = try RunningBundle.stagingDirectory()
+    var swapped = false
+    defer {
+      if swapped {
+        try? Data().write(to: staging.appendingPathComponent("retired"))
+        RunningBundle.discardIfUnused(staging)
+      } else {
+        try? fm.removeItem(at: staging)
+      }
+    }
     let copy = staging.appendingPathComponent(installed.lastPathComponent)
     try run("/usr/bin/codesign", ["--verify", "--strict", source.path])
     try fm.copyItem(at: source, to: copy)
@@ -80,6 +86,7 @@ enum IconInstaller {
       guard renamex_np(copy.path, installed.path, UInt32(RENAME_SWAP)) == 0 else {
         throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
       }
+      swapped = true
     } else {
       try fm.moveItem(at: copy, to: installed)
     }

@@ -21,6 +21,9 @@ if CommandLine.arguments.dropFirst().first == "--install-local" {
   }
   exit(0)
 }
+// Both settings and the IME can present AppKit file panels after an icon change.
+let executableLease = try RunningBundle.retainExecutable()
+RunningBundle.cleanUp()
 // Standalone settings use the same watched file without starting a second IMK server.
 if CommandLine.arguments.dropFirst().first == "--settings" {
   MainActor.assumeIsolated {
@@ -29,7 +32,7 @@ if CommandLine.arguments.dropFirst().first == "--settings" {
       forName: NSWindow.willCloseNotification, object: panel, queue: .main
     ) { _ in NSApp.terminate(nil) }
     panel.showSettings()
-    app.run()
+    withExtendedLifetime(executableLease) { app.run() }
     NotificationCenter.default.removeObserver(observer)
   }
   exit(0)
@@ -145,5 +148,5 @@ let service = ConversionService {
 let server = IMKServer(
   name: Bundle.main.object(forInfoDictionaryKey: "InputMethodConnectionName") as? String,
   bundleIdentifier: Bundle.main.bundleIdentifier!)
-app.run()
+withExtendedLifetime(executableLease) { app.run() }
 history.flush()
