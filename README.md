@@ -2,11 +2,26 @@
 
 個人用のmacOS 向けの日本語 IME
 
-同じ「はし」でも、直前の文脈に応じて第一候補が変わります。「川に架かる」の後なら **橋**、「ご飯を食べるときに使う」の後なら **箸** が選ばれます。
+<table>
+  <tr>
+    <td width="50%"><img src="Resources/demos/river.gif" alt="川に架かる橋" width="100%"></td>
+    <td width="50%"><img src="Resources/demos/meal.gif" alt="ご飯を食べるときに使う箸" width="100%"></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="Resources/demos/convert.gif" alt="変換と確定" width="100%"></td>
+    <td width="50%"><img src="Resources/demos/segment.gif" alt="部分変換" width="100%"></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="Resources/demos/typo.gif" alt="打ち間違いの補正" width="100%"></td>
+    <td width="50%"><img src="Resources/demos/latin.gif" alt="一時英字" width="100%"></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="Resources/demos/emoji.gif" alt="絵文字" width="100%"></td>
+    <td width="50%"><img src="Resources/demos/settings.gif" alt="候補ウィンドウの設定" width="100%"></td>
+  </tr>
+</table>
 
-![左は「川に架かる橋」、右は「ご飯を食べるときに使う箸」。どちらも「はし」と入力して Space を1回押したところ](Resources/demos/context.gif)
-
-[操作デモを通して見る（MP4・31秒）](Resources/demos/YuIME.mp4)　すべての録画は無音・1.5倍速です。
+[MP4](Resources/demos/YuIME.mp4)
 
 ## ビルドとインストール
 
@@ -20,8 +35,6 @@ make install
 ## 使い方
 
 ### 変換と確定
-
-![「はし」と入力し、Space で「橋」から「箸」に切り替えて確定する様子](Resources/demos/convert.gif)
 
 入力中は変換候補を最大 5 件表示します。`Space` を押すと変換が始まり、候補が 1 ページに最大 9 件ずつ表示されます。
 
@@ -38,29 +51,21 @@ make install
 
 再変換は、確定した文がカーソルまたは未確定の文字列の直前にあり、アプリがその範囲の置換に対応している場合に使えます。
 
-### 部分変換で範囲を調整する
+### 文節の区切りを変える
 
-![Tab で「いい」に移動し、Space で「良い」に変換する様子](Resources/demos/segment.gif)
-
-入力中や変換中に `Tab` を押すと、辞書の単語ごとに変換範囲を移動できます。`Space` で選択中の候補だけを切り替え、`Enter` で全体を確定します。
-
-「いい」だけを選んで「良い」に変えると、ほかの部分はそのまま残ります。辞書の区切りが合わないときは、`Shift+←` で「きょう」を「きょ」「き」と読み1文字まで縮められます。
+`Tab` を押すと文が文節に分かれます。候補ウィンドウの上部で、選択中の文節を確認できます。
 
 | キー | 操作 |
 | --- | --- |
-| `Tab` / `Shift+Tab` | 次の範囲／前の範囲に移る |
-| `←` / `→` | 変換中は前後の範囲に移る。入力中はカーソルを 1 文字ずつ動かす |
-| `Shift+←` / `Shift+→` | 選択範囲の右端を読み 1 文字ずつ左／右に動かす |
+| `Tab` / `Shift+Tab` | 次の文節／前の文節に移る |
+| `←` / `→` | 変換中は前後の文節に移る。入力中はカーソルを 1 文字ずつ動かす |
+| `Shift+←` / `Shift+→` | 選択中の文節の読みを 1 文字ずつ短くする／長くする |
 
 ### 打ち間違いの補正
 
 `tyo` の `o` を打ち忘れても、`tyっとしたたいぽ` のまま「ちょっとしたタイポ」に変換できます。
 
-![「tyっとしたたいぽ」を「ちょっとしたタイポ」に変換する様子](Resources/demos/typo.gif)
-
 ### 日本語の途中に英単語を挟む
-
-![Shift で英字入力に切り替え、git を入力後に Tab で日本語に戻る様子](Resources/demos/latin.gif)
 
 `Shift` を押しながら英字を打つと、その文字から一時的に半角英字を入力できます。小文字で始めるには、`Shift` を単独で短く押すか、`Control+;` を押します。
 
@@ -75,25 +80,11 @@ make install
 
 ### 絵文字
 
-![「:smi」と入力して Tab で絵文字を補完する様子](Resources/demos/emoji.gif)
-
 日本語入力中も英字入力中も、Slack と同じ形式で絵文字を入力できます。`:smile:` は 😄 に、`:+1:` は 👍 に変わります。
 
 ## 候補ウィンドウの設定
 
-macOS の入力メニューから「YuIME の設定…」を開きます。変更は自動保存されます。右側のプレビューでは「入力中」と「Space 次の候補」で表示を試せます。
-
-インストール前は `make` のあとに `.build/Yui.app/Contents/MacOS/Yui --settings` で設定画面だけを開けます。インストール済みの YuIME と同じ設定ファイルを使います。
-
-テーマは Neobrutalism（既定）、Standard、Classic の3種類です。
-
-![YuIME の設定画面で3種類のテーマを切り替える様子](Resources/demos/settings.gif)
-
-「アイコン」の「画像を選択…」で候補欄のフッター、メニューバー、アプリの画像をまとめて変更できます。元画像は移動せずに保管してください。「ゆに戻す」でアイコンだけを初期化できます。
-
-配布用ビルドには「ゆ」が入ります。`make install` 時とアイコンの変更時に、この Mac の設定を適用したコピーを署名して登録します。メニューバーに古い画像が残る場合は、入力ソースを切り替え、必要に応じて再ログインしてください。
-
-初回起動時に [同梱の既定値](Resources/config.json) から `~/.config/yui/config.json` が作成されます。ファイルを編集して保存すると、変更がすぐに反映されます。
+初回起動時に `~/.config/yui/config.json` が作成されます。ファイルを編集して保存すると、変更がすぐに反映されます。
 
 ```json
 {
@@ -114,7 +105,6 @@ macOS の入力メニューから「YuIME の設定…」を開きます。変�
 | `scale` | ウィンドウの表示倍率（`0.5`〜`2.0`） |
 | `numbers` | `true` で候補に番号を表示 |
 | `appearance` | `system`（macOS に合わせる）、`light`、`dark` から選択。Classic は常に白背景 |
-| `icon` | `"default"` で「ゆ」。画像は絶対パスまたは `~/` から始まるパスで指定。読めない場合は「ゆ」を表示 |
 | `hints` | `true` で一部の同音語の意味やかなの種類を表示（Classic を除く） |
 
 ## 変換
