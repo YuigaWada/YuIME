@@ -24,6 +24,7 @@ public struct Roman: Transliterator {
       if "-~[]".contains(key) { continue }
       map[key] = (String(UnicodeScalar(scalar + 0xFEE0)!), 1)
     }
+    map["/"] = ("・", 1)
   }
 
   // Keep the original keystrokes so editing a syllable can change its neighbours.
