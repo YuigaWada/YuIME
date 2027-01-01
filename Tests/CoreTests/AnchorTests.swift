@@ -89,6 +89,21 @@ final class AnchorTests: XCTestCase {
     XCTAssertEqual(result, point)
   }
 
+  func testShiftAfterKanaUsesInlineBaselineUntilFirstLatinCharacter() {
+    let previous = CGRect(x: 600, y: 720, width: 26, height: 30)
+    for y in [750, 720, 690] {
+      let result = CandidateAnchor.resolve(
+        offset: 2, screens: screens, insertionOnly: true,
+        line: {
+          XCTAssertEqual($0, 1)
+          return previous
+        }, marked: { NSRange(location: 8, length: 2) },
+        selection: { NSRange(location: 10, length: 0) },
+        caret: { _ in CGRect(x: 626, y: y, width: 0, height: 30) })
+      XCTAssertEqual(result, CGRect(x: 626, y: min(y, 720), width: 0, height: 30))
+    }
+  }
+
   func testABCAtScreenEdgeWaitsForLayout() {
     for x in [0, -1440] {
       let edge = CGRect(x: x, y: 280, width: 0, height: 18)

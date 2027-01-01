@@ -23,6 +23,17 @@ public enum CandidateAnchor {
       }
       return true
     }
+    // At the end of marked text, AppKit can report an insertion rect
+    // one line above the preceding glyph. Keep its x but use the inline
+    // baseline in that case. A lower caret can be a genuine line wrap.
+    func insertionRect(_ rect: CGRect) -> CGRect {
+      guard insertionOnly, offset > 0 else { return rect }
+      let previous = line(offset - 1)
+      guard usable(previous), rect.minX >= previous.minX,
+        rect.minY > previous.midY, rect.minY <= previous.maxY + previous.height / 2
+      else { return rect }
+      return CGRect(x: rect.minX, y: previous.minY, width: rect.width, height: previous.height)
+    }
     // An empty ABC run has a valid insertion point but no character at
     // its end. Do not ask the client for attributes past the last character.
     if !insertionOnly {
@@ -34,12 +45,12 @@ public enum CandidateAnchor {
     if range.location != NSNotFound, range.location >= 0, offset < Int.max - range.location {
       start = range.location + offset
       let rect = caret(NSRange(location: range.location + offset, length: 0))
-      if usable(rect) { return rect }
+      if usable(rect) { return insertionRect(rect) }
     }
     let pos = selection().location
     if pos != NSNotFound, pos >= 0, pos != start {
       let rect = caret(NSRange(location: pos, length: 0))
-      if usable(rect) { return rect }
+      if usable(rect) { return insertionRect(rect) }
     }
     if offset != 0 || insertionOnly {
       let first = line(0)

@@ -21,8 +21,6 @@
   </tr>
 </table>
 
-[MP4](Resources/demos/YuIME.mp4)
-
 ## ビルドとインストール
 
 ```sh
