@@ -2,9 +2,9 @@
 
 個人用のmacOS 向けの日本語 IME
 
-| 入力中 | 変換中 |
-| --- | --- |
-| ![「はし」の変換候補](Resources/preview-typing.png) | ![「橋」を選択したところ](Resources/preview.png) |
+![「はし」と入力し、Space で「橋」から「箸」に切り替えて確定する様子](Resources/demos/convert.gif)
+
+[入力からテーマの切り替えまでを通して見る（MP4・約35秒）](Resources/demos/YuIME.mp4)
 
 ## ビルドとインストール
 
@@ -36,7 +36,7 @@ make install
 
 ### 部分変換で範囲を調整する
 
-![「今日はいい天気」の「いい」だけを選択](Resources/preview-segment.png)
+![Tab で「いい」に移動し、Space で「良い」に変換する様子](Resources/demos/segment.gif)
 
 入力中や変換中に `Tab` を押すと、辞書の単語ごとに変換範囲を移動できます。`Space` で選択中の候補だけを切り替え、`Enter` で全体を確定します。
 
@@ -52,11 +52,11 @@ make install
 
 `tyo` の `o` を打ち忘れても、`tyっとしたたいぽ` のまま「ちょっとしたタイポ」に変換できます。
 
-![「tyっとしたたいぽ」の変換候補に「ちょっとしたタイポ」と表示](Resources/preview-typo.png)
+![「tyっとしたたいぽ」を「ちょっとしたタイポ」に変換する様子](Resources/demos/typo.gif)
 
 ### 日本語の途中に英単語を挟む
 
-![「この」に続けて「git」を入力中の ABC 表示](Resources/preview-latin.png)
+![Shift で英字入力に切り替え、git を入力後に Tab で日本語に戻る様子](Resources/demos/latin.gif)
 
 `Shift` を押しながら英字を打つと、その文字から一時的に半角英字を入力できます。小文字で始めるには、`Shift` を単独で短く押すか、`Control+;` を押します。
 
@@ -71,7 +71,7 @@ make install
 
 ### 絵文字
 
-![「:smi」で始まる絵文字の候補](Resources/preview-emoji.png)
+![「:smi」と入力して Tab で絵文字を補完する様子](Resources/demos/emoji.gif)
 
 日本語入力中も英字入力中も、Slack と同じ形式で絵文字を入力できます。`:smile:` は 😄 に、`:+1:` は 👍 に変わります。
 
@@ -81,11 +81,9 @@ macOS の入力メニューから「YuIME の設定…」を開きます。変�
 
 インストール前は `make` のあとに `.build/Yui.app/Contents/MacOS/Yui --settings` で設定画面だけを開けます。インストール済みの YuIME と同じ設定ファイルを使います。
 
-![YuIME の設定画面](Resources/settings-window.png)
+テーマは Neobrutalism（既定）、Standard、Classic の3種類です。
 
-| Neobrutalism（既定） | Standard | Classic |
-| --- | --- | --- |
-| ![黒枠と黄色の選択行](Resources/preview.png) | ![角丸のウィンドウと青い選択行](Resources/theme-standard.png) | ![白背景の候補一覧](Resources/theme-classic.png) |
+![YuIME の設定画面で3種類のテーマを切り替える様子](Resources/demos/settings.gif)
 
 「アイコン」の「画像を選択…」で候補欄のフッター、メニューバー、アプリの画像をまとめて変更できます。元画像は移動せずに保管してください。「ゆに戻す」でアイコンだけを初期化できます。
 
